@@ -9,20 +9,28 @@
 // Keep this file C# 7.3 compatible (Unity 2019.4).
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using HarmonyLib;
 using UnityEditor;
 using UnityEngine;
 
+#pragma warning disable 0436 // EditorUtility conflicts with the imported type
+
 namespace Anatawa12.VpaiE2E
 {
     [InitializeOnLoad]
     internal static class Hook
     {
+        // the EditorUtility at the end of this file hides Unity's
+        private static readonly Type UnityEditorUtility = typeof(EditorApplication).Assembly.GetType("UnityEditor.EditorUtility", true);
+
         private const string InstallerFolder = "Assets/com.anatawa12.vpm-package-auto-installer";
         private const string VpaiAssemblyName = "com.anatawa12.vpm-package-auto-installer";
 
@@ -85,7 +93,7 @@ namespace Anatawa12.VpaiE2E
             var postfix = new HarmonyMethod(typeof(Hook).GetMethod(nameof(Postfix), BindingFlags.NonPublic | BindingFlags.Static));
 
             // DisplayDialog(title, message, ok) and DisplayDialog(title, message, ok, cancel)
-            var targets = typeof(EditorUtility).GetMethods(BindingFlags.Public | BindingFlags.Static)
+            var targets = UnityEditorUtility.GetMethods(BindingFlags.Public | BindingFlags.Static)
                 .Where(m => m.Name == "DisplayDialog" && m.ReturnType == typeof(bool))
                 .Where(m =>
                 {
@@ -95,8 +103,10 @@ namespace Anatawa12.VpaiE2E
                 .ToList();
             if (targets.Count == 0) throw new Exception("EditorUtility.DisplayDialog overloads not found");
 
+            // Unity 2019.4: DisplayDialog is extern, and Harmony emits invalid IL for a method without a body
+            var externBody = new HarmonyMethod(typeof(Hook).GetMethod(nameof(CallNativeDisplayDialog), BindingFlags.NonPublic | BindingFlags.Static));
             foreach (var target in targets)
-                harmony.Patch(target, prefix: prefix, postfix: postfix);
+                harmony.Patch(target, prefix: prefix, postfix: postfix, transpiler: target.GetMethodBody() == null ? externBody : null);
             Debug.Log("[VPAI E2E] patched " + targets.Count + " DisplayDialog overloads");
 
             // Redirect LocalApplicationData (where VCC settings.json lives) for calls from VPAI only.
@@ -111,6 +121,18 @@ namespace Anatawa12.VpaiE2E
                     harmony.Patch(target, prefix: folderPrefix);
                 Debug.Log("[VPAI E2E] LocalApplicationData for VPAI is redirected to " + AppData);
             }
+        }
+
+        private static IEnumerable<CodeInstruction> CallNativeDisplayDialog(IEnumerable<CodeInstruction> instructions, MethodBase original)
+        {
+            yield return new CodeInstruction(OpCodes.Ldarg_0);
+            yield return new CodeInstruction(OpCodes.Ldarg_1);
+            yield return new CodeInstruction(OpCodes.Ldarg_2);
+            yield return original.GetParameters().Length == 4
+                ? new CodeInstruction(OpCodes.Ldarg_3)
+                : new CodeInstruction(OpCodes.Ldstr, "");
+            yield return new CodeInstruction(OpCodes.Call, typeof(EditorUtility).GetMethod(nameof(EditorUtility.DisplayDialog)));
+            yield return new CodeInstruction(OpCodes.Ret);
         }
 
         private static readonly string AppData = Environment.GetEnvironmentVariable("VPAI_E2E_APPDATA");
@@ -235,7 +257,7 @@ namespace Anatawa12.VpaiE2E
                 status = status,
                 detail = detail ?? "",
                 unityVersion = Application.unityVersion,
-                compileFailed = EditorUtility.scriptCompilationFailed,
+                compileFailed = (bool)UnityEditorUtility.GetProperty("scriptCompilationFailed").GetValue(null),
             };
             File.WriteAllText(ResultPath, JsonUtility.ToJson(result, true), Utf8);
             Debug.Log("[VPAI E2E] finished: " + status + (detail != null ? " (" + detail + ")" : ""));
@@ -330,5 +352,16 @@ namespace Anatawa12.VpaiE2E
             public string unityVersion;
             public bool compileFailed;
         }
+    }
+}
+
+// Native methods are bound by full type name, so this calls the native DisplayDialog of Unity 2019.4
+// even while Unity's own EditorUtility.DisplayDialog is patched.
+namespace UnityEditor
+{
+    internal static class EditorUtility
+    {
+        [MethodImpl(MethodImplOptions.InternalCall)]
+        public static extern bool DisplayDialog(string title, string message, string ok, string cancel);
     }
 }
