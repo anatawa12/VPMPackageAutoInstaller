@@ -174,8 +174,8 @@ any `0Harmony.dll` that VRCSDK or other packages bring in, even when they are in
   (`setupTimeoutSec`, default 600) and they can use the fixture server.
 - `open` results can be approved only when Unity exited normally and the installer ran to the end
   (otherwise `INCOMPLETE`).
-- `base` builds a new project in `<version>.partial` and renames it when done, and marks it usable
-  (`<version>.ready`) only after a successful import; runs refuse bases that are not ready.
+- `base` marks a new project as `<version>.created` when it is complete (otherwise the next `base` starts over)
+  and as usable (`<version>.ready`) only after a successful import; runs refuse bases that are not ready.
 - Paths in snapshots below `<PROJECT>`, `<APPDATA>`, `<RUN>` and `<HOME>` use `/` on every OS, so one
   approved snapshot works on Windows and macOS. `.gitattributes` keeps e2e files LF (dlls binary) so fixture
   zips and snapshots are identical on every checkout.

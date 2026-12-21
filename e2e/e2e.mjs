@@ -384,6 +384,7 @@ function cmdSetupHook() {
 
 const baseDir = (config, unity) => path.join(config.workRoot, "base", unity);
 const baseReadyMarker = (dir) => `${dir}.ready`;
+const baseCreatedMarker = (dir) => `${dir}.created`;
 
 /**
  * New projects may default to .NET Standard; VRChat projects (what VPAI is used in) use .NET Framework (4.x),
@@ -423,26 +424,24 @@ async function cmdBase(config, opts) {
     const exe = unityExecutable(config, unity);
     const dir = baseDir(config, unity);
     const env = cleanEnv({});
-    if (opts.recreate) {
-      rmrf(dir);
+    // A marker instead of creating elsewhere and renaming: on Windows the folder can stay locked after Unity exited.
+    const created = fs.existsSync(dir) && (fs.existsSync(baseCreatedMarker(dir)) || fs.existsSync(baseReadyMarker(dir)));
+    if (opts.recreate || !created) {
       rmrf(baseReadyMarker(dir));
-    }
-    if (!fs.existsSync(dir)) {
-      // build in a separate folder and rename at the end, so a failed creation is never used as a base
-      const partial = `${dir}.partial`;
-      rmrf(partial);
+      rmrf(baseCreatedMarker(dir));
+      rmrf(dir);
       fs.mkdirSync(path.dirname(dir), { recursive: true });
       const template = config.baseTemplates[unity] ?? config.baseTemplates["*"];
       if (template) {
         console.log(`[base ${unity}] copying template ${template}`);
-        cloneProject(path.resolve(E2E_ROOT, expandHome(template)), partial);
+        cloneProject(path.resolve(E2E_ROOT, expandHome(template)), dir);
       } else {
         console.log(`[base ${unity}] creating project`);
-        const r = await runUnity(exe, [...config.batchArgs, "-quit", "-createProject", partial, "-logFile", `${dir}.create.log`], { env, label: `base ${unity}` });
+        const r = await runUnity(exe, [...config.batchArgs, "-quit", "-createProject", dir, "-logFile", `${dir}.create.log`], { env, label: `base ${unity}` });
         if (r.code !== 0) throw new Error(`creating project failed (exit ${r.code}); see ${dir}.create.log`);
-        setApiCompatibilityNet4x(partial, unity);
+        setApiCompatibilityNet4x(dir, unity);
       }
-      fs.renameSync(partial, dir);
+      fs.writeFileSync(baseCreatedMarker(dir), new Date().toISOString() + "\n");
     }
     // the base is usable only after a successful import with the current hook
     rmrf(baseReadyMarker(dir));
