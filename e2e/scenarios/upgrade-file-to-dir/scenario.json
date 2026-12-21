@@ -1,0 +1,17 @@
+{
+  "description": "file \"swap\" in 1.0.0 becomes folder \"swap/\" in 1.1.0",
+  "installer": {
+    "vpmRepositories": [
+      "{{BASE}}/main/vpm.json"
+    ],
+    "vpmDependencies": {
+      "com.anatawa12.vpai-e2e.file-to-dir": "^1.1.0"
+    }
+  },
+  "installed": [
+    "com.anatawa12.vpai-e2e.file-to-dir@1.0.0"
+  ],
+  "dialogs": [
+    "ok"
+  ]
+}

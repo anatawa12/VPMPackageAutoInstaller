@@ -1,0 +1,17 @@
+{
+  "description": "ReadMe.txt in 1.0.0 is README.txt in 1.1.0 (same content)",
+  "installer": {
+    "vpmRepositories": [
+      "{{BASE}}/main/vpm.json"
+    ],
+    "vpmDependencies": {
+      "com.anatawa12.vpai-e2e.case-rename": "^1.1.0"
+    }
+  },
+  "installed": [
+    "com.anatawa12.vpai-e2e.case-rename@1.0.0"
+  ],
+  "dialogs": [
+    "ok"
+  ]
+}

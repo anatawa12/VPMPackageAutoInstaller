@@ -1,0 +1,7 @@
+/.work/
+/e2e.config.json
+/hook/Anatawa12.VpaiE2E.Harmony.dll
+/tools/harmony-rename/bin/
+/tools/harmony-rename/obj/
+# snapshots of runs live in .work/runs; approved ones in scenarios/*/snapshots are committed
+!/tools/harmony-rename/HarmonyRename.csproj

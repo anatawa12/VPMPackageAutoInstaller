@@ -1,0 +1,9 @@
+{
+  "description": "installing legacy 1.0.0 removes Assets/VpaiE2E-OldLegacy (legacyFolders)",
+  "installer": {
+    "vpmRepositories": ["{{BASE}}/main/vpm.json"],
+    "vpmDependencies": { "com.anatawa12.vpai-e2e.legacy": "1.0.0" }
+  },
+  "dialogs": ["ok"],
+  "checkPaths": ["Assets/VpaiE2E-OldLegacy", "Assets/VpaiE2E-OldLegacy.meta"]
+}

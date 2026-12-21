@@ -1,0 +1,6 @@
+# Fixture zips (and their zipSHA256) and snapshots must be byte-identical on every OS and checkout.
+* text=auto eol=lf
+*.dll binary
+*.zip binary
+*.unitypackage binary
+*.png binary

@@ -1,0 +1,8 @@
+{
+  "name": "com.anatawa12.vpai-e2e.upgrade-files",
+  "displayName": "VPAI E2E upgrade-files 1.0.0",
+  "version": "1.0.0",
+  "unity": "2019.4",
+  "description": "fixture package for VPAI E2E tests",
+  "vpmDependencies": {}
+}

@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "com.anatawa12.vpai-e2e.a": {
+      "version": "1.0.0"
+    }
+  },
+  "locked": {
+    "com.anatawa12.vpai-e2e.a": {
+      "version": "1.0.0",
+      "dependencies": {}
+    }
+  }
+}

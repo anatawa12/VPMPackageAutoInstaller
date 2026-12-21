@@ -1,0 +1,8 @@
+{
+  "description": "a 1.1.0 and b are already installed: only the Nothing TO DO dialog",
+  "installer": {
+    "vpmRepositories": ["{{BASE}}/main/vpm.json"],
+    "vpmDependencies": { "com.anatawa12.vpai-e2e.a": "^1.1.0" }
+  },
+  "dialogs": ["ok"]
+}

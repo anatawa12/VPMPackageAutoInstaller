@@ -1,0 +1,8 @@
+{
+  "defaultUnity": ["2022.3.22f1"],
+  "editors": {},
+  "baseTemplates": {},
+  "jobs": 2,
+  "timeoutSec": 1200,
+  "stableSeconds": 10
+}
