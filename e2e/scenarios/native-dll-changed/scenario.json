@@ -15,6 +15,7 @@
     "com.anatawa12.vpai-e2e.native-changed@1.0.0"
   ],
   "dialogs": [
+    "ok",
     "ok"
   ],
   "requireLoadedModules": [
