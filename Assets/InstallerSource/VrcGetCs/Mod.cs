@@ -921,6 +921,7 @@ namespace Anatawa12.VrcGet
             {
                 var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
                 if (string.IsNullOrEmpty(path)) continue;
+                if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;
 
                 var is_file_actual = File.Exists(path);
                 if (is_file_actual != is_file) continue;
