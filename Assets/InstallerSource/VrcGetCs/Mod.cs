@@ -860,23 +860,35 @@ namespace Anatawa12.VrcGet
             guid.Length == 32 &&
             guid.All(x => ('0' <= x && x <= '9') || ('a' <= x && x <= 'f') || ('A' <= x && x <= 'F'));
 
+        // removing folders other than Assets and Packages are not allowed.
+        bool valid_path(string relative)
+        {
+            var components = relative.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (components.Length == 0 || (components[0] != "Assets" && components[0] != "Packages")) return false;
+            return components.All(x => x != "." && x != "..");
+        }
+
         var futures = assets.Select(async tuple =>
         {
             var (_, guid, is_file) = tuple;
             // some packages uses '/' as path separator.
-            var path = new Path(tuple.Item1.Replace('\\', '/'));
+            var relative = tuple.Item1.Replace('\\', '/');
+            var path = new Path(relative);
             // for security, deny absolute path.
             if (path.has_root())
             {
                 return LegacyInfo.NotFound;
             }
 
-            path = this.project_dir.join(path);
-            var (file_exists, dir_exists) = await Task.Run(() => (File.Exists(path.AsString), Directory.Exists(path.AsString))); // VPAI: C# impl
-            if (file_exists && is_file)
-                return LegacyInfo.FoundFile(path);
-            if (dir_exists && !is_file)
-                return LegacyInfo.FoundFolder(path);
+            if (valid_path(relative))
+            {
+                path = this.project_dir.join(path);
+                var (file_exists, dir_exists) = await Task.Run(() => (File.Exists(path.AsString), Directory.Exists(path.AsString))); // VPAI: C# impl
+                if (file_exists && is_file)
+                    return LegacyInfo.FoundFile(path);
+                if (dir_exists && !is_file)
+                    return LegacyInfo.FoundFolder(path);
+            }
 
             if (!is_guid(guid))
                 return LegacyInfo.NotFound;
