@@ -2,7 +2,8 @@
   "description": "a package with \"unity\": \"2022.3\": rejected on 2019.4, installed on 2022.3",
   "unity": [
     "2019.4.31f1",
-    "2022.3.22f1"
+    "2022.3.22f1",
+    "6000.0.67f1"
   ],
   "installer": {
     "vpmRepositories": [
@@ -17,6 +18,9 @@
       "ok"
     ],
     "2022.3.22f1": [
+      "ok"
+    ],
+    "6000.0.67f1": [
       "ok"
     ]
   }
