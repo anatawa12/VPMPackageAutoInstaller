@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using static Anatawa12.VrcGet.CsUtils;
+using SystemPath = System.IO.Path;
 
 namespace Anatawa12.VrcGet
 {
@@ -68,7 +69,34 @@ namespace Anatawa12.VrcGet
 
             // extract zip file
             using (var archive = new ZipArchive(zip_file, ZipArchiveMode.Read, false))
-                archive.ExtractToDirectory(dest_folder.AsString);
+            {
+                var dest = SystemPath.GetFullPath(dest_folder.AsString);
+                Directory.CreateDirectory(dest);
+                var dest_prefix = dest.EndsWith(SystemPath.DirectorySeparatorChar.ToString()) ? dest : dest + SystemPath.DirectorySeparatorChar;
+                foreach (var entry in archive.Entries)
+                {
+                    var path = SystemPath.GetFullPath(SystemPath.Combine(dest, fix_path_separator(entry.FullName)));
+                    if (!path.StartsWith(dest_prefix, StringComparison.Ordinal))
+                        throw new IOException($"Extracting zip entry {entry.FullName} would have resulted in a file outside the specified destination directory.");
+
+                    if (SystemPath.GetFileName(path).Length == 0)
+                    {
+                        Directory.CreateDirectory(path);
+                    }
+                    else
+                    {
+                        Directory.CreateDirectory(SystemPath.GetDirectoryName(path));
+                        entry.ExtractToFile(path, false);
+                    }
+                }
+            }
+        }
+
+        static string fix_path_separator(string p)
+        {
+            // On windows Path struct accepts both '/' and '\\' as separator so we don't need to convert separator
+            if (SystemPath.DirectorySeparatorChar == '\\') return p;
+            return p.Replace('\\', '/');
         }
 
         /// Try to load from the zip file
