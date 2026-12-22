@@ -69,7 +69,12 @@ function dialogsSection(hookDir, normalize) {
   if (lines.length === 0) return "(none)";
   return lines
     .map((line, i) => {
-      const d = JSON.parse(line);
+      let d;
+      try {
+        d = JSON.parse(line);
+      } catch {
+        return `--- dialog ${i + 1}: (invalid line: ${normalize(line)}) ---`; // e.g. Unity killed while writing
+      }
       const buttons = d.cancel ? `[${d.ok}] [${d.cancel}]` : `[${d.ok}]`;
       const message = normalize(d.message ?? "")
         .split(/\r?\n/)

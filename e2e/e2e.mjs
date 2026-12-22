@@ -88,13 +88,18 @@ function parseArgs(argv) {
     else if (a === "--no-build") opts.build = false;
     else if (a === "--recreate") opts.recreate = true;
     else if (a === "--unity") opts.unity.push(argv[++i]);
-    else if (a === "--jobs" || a === "-j") opts.jobs = Number(argv[++i]);
-    else if (a === "--timeout") opts.timeout = Number(argv[++i]);
+    else if (a === "--jobs" || a === "-j") opts.jobs = positiveInt(a, argv[++i]);
+    else if (a === "--timeout") opts.timeout = positiveInt(a, argv[++i]);
     else if (a === "--source") opts.source = argv[++i];
     else if (a.startsWith("--")) throw new Error(`unknown option ${a}`);
     else opts.positional.push(a);
   }
   return opts;
+}
+
+function positiveInt(option, value) {
+  if (!/^[1-9][0-9]*$/.test(value ?? "")) throw new Error(`${option} needs a positive integer, got ${value ?? "nothing"}`);
+  return Number(value);
 }
 
 function rmrf(p) {
@@ -518,6 +523,9 @@ async function prepareRunServed(config, { scenario, unity }, served, dll, source
 
   // setup commands (vrc-get etc.) get the isolated data folder on macOS / Linux too; Unity does not need it
   // (the hook redirects VPAI) and is not given it.
+  // On Windows tools find LocalApplicationData through the shell API, so they would change the user's real VCC settings.
+  if (scenario.setup.length && process.platform === "win32")
+    throw new Error(`${scenario.name}: setup commands cannot be isolated from the real VCC settings on Windows`);
   const setupEnv = { ...env, XDG_DATA_HOME: appdataDir };
   for (const command of scenario.setup) {
     const [cmd, ...args] = substitute(command, vars);

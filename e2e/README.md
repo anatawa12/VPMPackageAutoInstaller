@@ -171,7 +171,9 @@ any `0Harmony.dll` that VRCSDK or other packages bring in, even when they are in
 - Interactive `open` records the real answers; the hook does not exit Unity, so close it yourself.
 - Setup commands run without a shell, so arguments arrive as written (on Windows, `.cmd` / `.bat` commands go
   through cmd.exe with every argument quoted; `%`, `!` and `"` are rejected there). Each has a timeout
-  (`setupTimeoutSec`, default 600) and they can use the fixture server.
+  (`setupTimeoutSec`, default 600) and they can use the fixture server. They get `XDG_DATA_HOME` pointing at
+  the run's isolated data folder, which Windows tools ignore, so scenarios with setup commands fail on Windows
+  instead of changing the real VCC settings.
 - `open` results can be approved only when Unity exited normally and the installer ran to the end
   (otherwise `INCOMPLETE`).
 - `base` marks a new project as `<version>.created` when it is complete (otherwise the next `base` starts over)

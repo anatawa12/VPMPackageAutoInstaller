@@ -91,6 +91,7 @@ namespace Anatawa12.VpaiE2E
             var harmony = new Harmony("com.anatawa12.vpai-e2e");
             var prefix = new HarmonyMethod(typeof(Hook).GetMethod(nameof(Prefix), BindingFlags.NonPublic | BindingFlags.Static));
             var postfix = new HarmonyMethod(typeof(Hook).GetMethod(nameof(Postfix), BindingFlags.NonPublic | BindingFlags.Static));
+            var finalizer = new HarmonyMethod(typeof(Hook).GetMethod(nameof(Finalizer), BindingFlags.NonPublic | BindingFlags.Static));
 
             // DisplayDialog(title, message, ok) and DisplayDialog(title, message, ok, cancel)
             var targets = UnityEditorUtility.GetMethods(BindingFlags.Public | BindingFlags.Static)
@@ -106,7 +107,7 @@ namespace Anatawa12.VpaiE2E
             // Unity 2019.4: DisplayDialog is extern, and Harmony emits invalid IL for a method without a body
             var externBody = new HarmonyMethod(typeof(Hook).GetMethod(nameof(CallNativeDisplayDialog), BindingFlags.NonPublic | BindingFlags.Static));
             foreach (var target in targets)
-                harmony.Patch(target, prefix: prefix, postfix: postfix, transpiler: target.GetMethodBody() == null ? externBody : null);
+                harmony.Patch(target, prefix: prefix, postfix: postfix, finalizer: finalizer, transpiler: target.GetMethodBody() == null ? externBody : null);
             Debug.Log("[VPAI E2E] patched " + targets.Count + " DisplayDialog overloads");
 
             // Redirect LocalApplicationData (where VCC settings.json lives) for calls from VPAI only.
@@ -210,11 +211,17 @@ namespace Anatawa12.VpaiE2E
 
         private static void Postfix(object[] __args, bool __result, bool __state)
         {
-            _depth--;
             if (!__state) return;
             var dialog = DialogRecord.From(__args);
             dialog.answer = __result ? "ok" : "cancel";
             Append(dialog);
+        }
+
+        // runs even when the original throws, unlike Postfix
+        private static Exception Finalizer(Exception __exception)
+        {
+            _depth--;
+            return __exception;
         }
 
         private static void Watch()
