@@ -14,9 +14,10 @@
   "installed": [
     "com.anatawa12.vpai-e2e.native-removed@1.0.0"
   ],
-  "dialogs": [
-    "ok"
-  ],
+  "dialogs": {
+    "2019.4.31f1": ["ok", "ok"],
+    "*": ["ok"]
+  },
   "requireLoadedModules": [
     "vpai_e2e_native.dll"
   ]
