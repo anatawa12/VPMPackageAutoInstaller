@@ -1085,7 +1085,7 @@ namespace Anatawa12.VrcGet
             new PackageSelector(unityVersion,
                 include_prerelease ? (VersionSelector)(_ => true) : version => !version.IsPreRelease);
 
-        public static PackageSelector range_for([CanBeNull] UnityVersion unityVersion, VersionRange range, bool allow_prerelease) =>
+        public static PackageSelector range_for([CanBeNull] UnityVersion unityVersion, VersionRange range, PrereleaseAcceptance allow_prerelease) =>
             new PackageSelector(unityVersion, version => range.match_pre(version, allow_prerelease));
 
         public static PackageSelector ranges_for(UnityVersion unityVersion, VersionRange[] ranges) =>

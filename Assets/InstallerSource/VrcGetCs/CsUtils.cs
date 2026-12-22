@@ -83,6 +83,19 @@ namespace Anatawa12.VrcGet
 
         public bool match_pre(Version installed, bool includePrerelease) => matches(installed, includePrerelease);
 
+        public bool match_pre(Version installed, PrereleaseAcceptance allow_prerelease)
+        {
+            switch (allow_prerelease)
+            {
+                case PrereleaseAcceptance.Deny:
+                    return !installed.IsPreRelease && matches(installed, false);
+                case PrereleaseAcceptance.Allow:
+                    return matches(installed, true);
+                default:
+                    return matches(installed, false);
+            }
+        }
+
         private bool Equals(VersionRange other) => _original == other._original;
 
         public override bool Equals(object obj) =>
@@ -98,6 +111,13 @@ namespace Anatawa12.VrcGet
         }
 
         public bool contains_pre() => ToString().Contains('-');
+    }
+
+    internal enum PrereleaseAcceptance
+    {
+        Deny,
+        Allow,
+        Minimum,
     }
 
     internal sealed class DependencyRange
