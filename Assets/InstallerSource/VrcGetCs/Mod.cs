@@ -538,7 +538,7 @@ namespace Anatawa12.VrcGet
             if (!settings_changed) return;
 
             await create_dir_all(global_dir);
-            await WriteAllText(global_dir.join("settings.json"), JsonWriter.Write(settings));
+            await write_atomic(global_dir.join("settings.json"), JsonWriter.Write(settings));
             settings_changed = false;
         }
     }
@@ -600,7 +600,7 @@ namespace Anatawa12.VrcGet
         public async Task SaveTo(Path file)
         {
             if (!_changed) return;
-            await WriteAllText(file, JsonWriter.Write(_body));
+            await write_atomic(file, JsonWriter.Write(_body));
             _changed = false;
         }
 
@@ -1165,7 +1165,7 @@ namespace Anatawa12.VrcGet
         public static async Task<T> load_json_or_else<T>(Path manifestPath, Func<JsonObj, T> parser, Func<T> @default)
         {
             var file = await TryReadFile(manifestPath);
-            if (file == null) return @default();
+            if (file == null || file.Length == 0) return @default();
             if (file.StartsWith("\uFEFF", StringComparison.Ordinal))
                 file = file.Substring(1);
 

@@ -2,8 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using SemanticVersioning;
@@ -186,6 +188,74 @@ namespace Anatawa12.VrcGet
 
         public static async Task WriteAllText(Path path, string content) =>
             await Task.Run(() => File.WriteAllText(path.AsString, content));
+
+        /// Atomically writes file.
+        /// This works as:
+        /// 1. Create new file with different name
+        /// 2. Write contents and flush data
+        /// 3. Rename it to the filename
+        public static async Task write_atomic(Path path, string content) =>
+            await Task.Run(() =>
+            {
+                var target = path.AsString;
+                string temp_path;
+                FileStream temp;
+                for (var i = 0u;; i++)
+                {
+                    temp_path = $"{target}.temp.{i}";
+                    try
+                    {
+                        temp = new FileStream(temp_path, FileMode.CreateNew, FileAccess.Write);
+                        break;
+                    }
+                    catch (IOException) when (File.Exists(temp_path))
+                    {
+                    }
+                }
+
+                try
+                {
+                    using (temp)
+                    {
+                        var bytes = new System.Text.UTF8Encoding(false).GetBytes(content);
+                        temp.Write(bytes, 0, bytes.Length);
+                        temp.Flush(true);
+                    }
+                }
+                catch
+                {
+                    try { File.Delete(temp_path); } catch { /* ignore errors */ }
+                    throw;
+                }
+
+                rename_file(temp_path, target);
+            });
+
+        /// Renames file like std::fs::rename; `to` is replaced if it exists.
+        private static void rename_file(string from, string to)
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                // File.Replace is ReplaceFileW, which opens `from` without sharing and renames twice.
+                if (!MoveFileExW(from, to, MOVEFILE_REPLACE_EXISTING))
+                {
+                    var error = Marshal.GetLastWin32Error();
+                    throw new IOException($"{new Win32Exception(error).Message}: '{from}' -> '{to}'",
+                        unchecked((int)0x80070000 | error));
+                }
+            }
+            else if (File.Exists(to))
+                File.Replace(from, to, null);
+            else
+                File.Move(from, to);
+        }
+
+        private const uint MOVEFILE_REPLACE_EXISTING = 1;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool MoveFileExW(string from, string to, uint flags);
+
         public static async Task create_dir_all(Path path) =>
             await Task.Run(() => Directory.CreateDirectory(path.AsString));
         public static async Task remove_dir_all(Path path) =>
