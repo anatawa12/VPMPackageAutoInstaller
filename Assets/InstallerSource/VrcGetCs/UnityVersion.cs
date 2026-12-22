@@ -51,7 +51,11 @@ namespace Anatawa12.VrcGet
             if (!ReleaseTypeExt.TryParse(rest[revision_delimiter], out var type)) return null;
             rest = rest.Substring(revision_delimiter + 1);
 
-            if (!rest.split_once('-', out var increment_part, out var _)) increment_part = rest;
+            // `-` suffixes come from the version define docs. `.` suffixes are not
+            // documented: they come from the real `Unity -version` output of the
+            // 2021.3.45f2 build, e.g. `2021.3.45f2.git.2021.3/respin/2021.3.45f2-0da89fac8e.8976527`.
+            var suffix = rest.IndexOfAny(new[] { '-', '.' });
+            var increment_part = suffix == -1 ? rest : rest.Substring(0, suffix);
             byte increment;
             byte? china_increment;
             if (increment_part.Contains("c"))
