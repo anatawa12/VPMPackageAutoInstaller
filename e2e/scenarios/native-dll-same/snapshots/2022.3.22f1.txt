@@ -1,0 +1,115 @@
+# scenario: native-dll-same
+# unity: 2022.3.22f1
+
+## dialogs
+--- dialog 1: answered ok ---
+title: Confirm
+buttons: [Install] [Cancel]
+message:
+| You're installing the following packages:
+| com.anatawa12.vpai-e2e.native-same version 1.1.0
+| 
+| This will add following repositories:
+| <BASE>/main/vpm.json
+
+--- dialog 2: answered ok ---
+title: ERROR
+buttons: [ok]
+message:
+| Error installing packages
+
+## Packages/vpm-manifest.json
+{
+  "dependencies": {
+    "com.anatawa12.vpai-e2e.native-same": {
+      "version": "1.0.0"
+    }
+  },
+  "locked": {
+    "com.anatawa12.vpai-e2e.native-same": {
+      "dependencies": {},
+      "version": "1.0.0"
+    }
+  }
+}
+
+## Packages/manifest.json
+{
+  "dependencies": {
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.androidjni": "1.0.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.assetbundle": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.cloth": "1.0.0",
+    "com.unity.modules.director": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.modules.terrainphysics": "1.0.0",
+    "com.unity.modules.tilemap": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.umbra": "1.0.0",
+    "com.unity.modules.unityanalytics": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.unitywebrequestassetbundle": "1.0.0",
+    "com.unity.modules.unitywebrequestaudio": "1.0.0",
+    "com.unity.modules.unitywebrequesttexture": "1.0.0",
+    "com.unity.modules.unitywebrequestwww": "1.0.0",
+    "com.unity.modules.vehicles": "1.0.0",
+    "com.unity.modules.video": "1.0.0",
+    "com.unity.modules.vr": "1.0.0",
+    "com.unity.modules.wind": "1.0.0",
+    "com.unity.modules.xr": "1.0.0"
+  }
+}
+
+## packages in Packages/
+com.anatawa12.vpai-e2e.native-same (folder without package.json)
+
+## fixture package files
+com.anatawa12.vpai-e2e.native-same/  (no package.json)
+  CHANGELOG.txt  6 bytes  sha256:1575e1af4a95f12f
+  CHANGELOG.txt.meta  (generated meta, not hashed)
+  Editor/
+    Anatawa12.VpaiE2E.NativeSame.Editor.asmdef  367 bytes  sha256:60b17c98e7539759
+    Anatawa12.VpaiE2E.NativeSame.Editor.asmdef.meta  (generated meta, not hashed)
+    NativeLoader.cs  664 bytes  sha256:d021958256f4371e
+    NativeLoader.cs.meta  (generated meta, not hashed)
+  Editor.meta  (generated meta, not hashed)
+  Plugins/
+    x86_64/
+      vpai_e2e_native.dll  3072 bytes  sha256:26664811985612d1
+      vpai_e2e_native.dll.meta  951 bytes  sha256:9570f9e5b95c58a3
+    x86_64.meta  (generated meta, not hashed)
+  Plugins.meta  (generated meta, not hashed)
+
+## installer files
+Assets/com.anatawa12.vpm-package-auto-installer: removed
+Assets/com.anatawa12.vpm-package-auto-installer.meta: removed
+
+## VCC settings.json
+(missing)
+
+## log (matching logPatterns)
+  at Anatawa12.VpmPackageAutoInstaller.SyncedTask`1[TResult].Execute () [0x?] in <?>:?
+  at Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller.DoInstall () [0x?] in <?>:?
+  at Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller.DoInstallImpl () [0x?] in <?>:?
+  at Anatawa12.VrcGet.AddPackage.add_package (Anatawa12.VrcGet.Path global_dir, System.Net.Http.HttpClient http, Anatawa12.VrcGet.PackageInfo package, Anatawa12.VrcGet.Path target_packages_folder) [0x?] in <?>:?
+  at Anatawa12.VrcGet.AddPackage.add_remote_package (Anatawa12.VrcGet.Path global_dir, System.Net.Http.HttpClient http, Anatawa12.VrcGet.PackageJson package, System.Collections.Generic.IDictionary`2[TKey,TValue] headers, Anatawa12.VrcGet.Path target_packages_folder) [0x?] in <?>:?
+  at Anatawa12.VrcGet.Environment.add_package (Anatawa12.VrcGet.PackageInfo package, Anatawa12.VrcGet.Path target_packages_folder) [0x?] in <?>:?
+  at Anatawa12.VrcGet.UnityProject.do_add_package_request (Anatawa12.VrcGet.Environment env, Anatawa12.VrcGet.AddPackageRequest request) [0x?] in <?>:?
+  at Anatawa12.VrcGet.UnityProject.do_add_packages_to_locked (Anatawa12.VrcGet.Environment env, System.Collections.Generic.IReadOnlyList`1[T] packages) [0x?] in <?>:?
+Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:Execute ()
+Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:OnCompleted (object)
+Anatawa12.VpmPackageAutoInstaller.SynchronizationContextImpl:Execute ()
+Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoAutoInstall>d__3:MoveNext ()
+Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoInstallImpl>d__9:MoveNext ()
+Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller:DoInstall ()
+System.IO.IOException: Could not create file "<PROJECT>/Packages/com.anatawa12.vpai-e2e.native-same/Plugins/x86_64/vpai_e2e_native.dll". File already exists.

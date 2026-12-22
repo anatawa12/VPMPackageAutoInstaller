@@ -1,0 +1,8 @@
+{
+  "description": "a 1.0.0 is installed; the installer upgrades it to 1.1.0 and adds b",
+  "installer": {
+    "vpmRepositories": ["{{BASE}}/main/vpm.json"],
+    "vpmDependencies": { "com.anatawa12.vpai-e2e.a": "^1.1.0" }
+  },
+  "dialogs": ["ok"]
+}

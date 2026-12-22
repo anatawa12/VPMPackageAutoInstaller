@@ -1,0 +1,24 @@
+{
+  "description": "update a package while Unity holds its native dll; the dll changes in 1.1.0",
+  "platforms": [
+    "win32"
+  ],
+  "installer": {
+    "vpmRepositories": [
+      "{{BASE}}/main/vpm.json"
+    ],
+    "vpmDependencies": {
+      "com.anatawa12.vpai-e2e.native-changed": "^1.1.0"
+    }
+  },
+  "installed": [
+    "com.anatawa12.vpai-e2e.native-changed@1.0.0"
+  ],
+  "dialogs": [
+    "ok",
+    "ok"
+  ],
+  "requireLoadedModules": [
+    "vpai_e2e_native.dll"
+  ]
+}

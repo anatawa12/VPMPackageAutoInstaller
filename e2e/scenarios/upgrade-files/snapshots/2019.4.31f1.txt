@@ -1,0 +1,113 @@
+# scenario: upgrade-files
+# unity: 2019.4.31f1
+
+## dialogs
+--- dialog 1: answered ok ---
+title: Confirm
+buttons: [Install] [Cancel]
+message:
+| You're installing the following packages:
+| com.anatawa12.vpai-e2e.upgrade-files version 1.1.0
+| 
+| This will add following repositories:
+| <BASE>/main/vpm.json
+
+## Packages/vpm-manifest.json
+{
+  "dependencies": {
+    "com.anatawa12.vpai-e2e.upgrade-files": {
+      "version": "1.1.0"
+    }
+  },
+  "locked": {
+    "com.anatawa12.vpai-e2e.upgrade-files": {
+      "version": "1.1.0"
+    }
+  }
+}
+
+## Packages/manifest.json
+{
+  "dependencies": {
+    "com.unity.collab-proxy": "1.10.2",
+    "com.unity.ide.rider": "1.2.1",
+    "com.unity.ide.visualstudio": "2.0.11",
+    "com.unity.ide.vscode": "1.2.4",
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.androidjni": "1.0.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.assetbundle": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.cloth": "1.0.0",
+    "com.unity.modules.director": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.modules.terrainphysics": "1.0.0",
+    "com.unity.modules.tilemap": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.umbra": "1.0.0",
+    "com.unity.modules.unityanalytics": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.unitywebrequestassetbundle": "1.0.0",
+    "com.unity.modules.unitywebrequestaudio": "1.0.0",
+    "com.unity.modules.unitywebrequesttexture": "1.0.0",
+    "com.unity.modules.unitywebrequestwww": "1.0.0",
+    "com.unity.modules.vehicles": "1.0.0",
+    "com.unity.modules.video": "1.0.0",
+    "com.unity.modules.vr": "1.0.0",
+    "com.unity.modules.wind": "1.0.0",
+    "com.unity.modules.xr": "1.0.0",
+    "com.unity.test-framework": "1.1.29",
+    "com.unity.textmeshpro": "2.1.6",
+    "com.unity.timeline": "1.2.18",
+    "com.unity.ugui": "1.0.0"
+  }
+}
+
+## packages in Packages/
+com.anatawa12.vpai-e2e.upgrade-files@1.1.0
+
+## fixture package files
+com.anatawa12.vpai-e2e.upgrade-files/
+  add.txt  15 bytes  sha256:b68658c293276052
+  add.txt.meta  (generated meta, not hashed)
+  change.txt  21 bytes  sha256:87a5fb4cc2f23b31
+  change.txt.meta  (generated meta, not hashed)
+  dir-add/
+    c.txt  22 bytes  sha256:0fcf007f7912b1e4
+    c.txt.meta  (generated meta, not hashed)
+  dir-add.meta  (generated meta, not hashed)
+  dir-keep/
+    b.txt  5 bytes  sha256:78051faade059d70
+    b.txt.meta  (generated meta, not hashed)
+  dir-keep.meta  (generated meta, not hashed)
+  keep.txt  5 bytes  sha256:f660a7996deacfbc
+  keep.txt.meta  (generated meta, not hashed)
+  package.json  225 bytes  sha256:9ca33c452e2a49d7
+  package.json.meta  (generated meta, not hashed)
+
+## installer files
+Assets/com.anatawa12.vpm-package-auto-installer: removed
+Assets/com.anatawa12.vpm-package-auto-installer.meta: removed
+
+## VCC settings.json
+{
+  "userRepos": [
+    {
+      "id": "com.anatawa12.vpai-e2e.main",
+      "localPath": "<APPDATA>/VRChatCreatorCompanion/Repos/<GUID>.json",
+      "name": "VPAI E2E fixtures",
+      "url": "<BASE>/main/vpm.json"
+    }
+  ]
+}
+
+## log (matching logPatterns)
+(nothing matched)

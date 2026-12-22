@@ -1,0 +1,9 @@
+{
+  "name": "com.anatawa12.vpai-e2e.legacy",
+  "displayName": "VPAI E2E legacy 1.0.0",
+  "version": "1.0.0",
+  "unity": "2019.4",
+  "description": "fixture package for VPAI E2E tests",
+  "vpmDependencies": {},
+  "legacyFolders": { "Assets/VpaiE2E-OldLegacy": "" }
+}
