@@ -327,8 +327,20 @@ namespace Anatawa12.VrcGet
                         //log::debug!("processing package {name}: dependency {dependency} version {range}");
 
                         if (context.should_add_package(dependency, range)) {
-                            var found = env.find_package_by_name(dependency, PackageSelector.range_for(unity_version, range))
-                                        ?? env.find_package_by_name(dependency, PackageSelector.range_for(null, range));
+                            PackageInfo? get_package(UnityVersion unity, bool allow_pre) =>
+                                env.find_package_by_name(dependency, PackageSelector.range_for(unity, range, allow_pre))
+                                ?? env.find_package_by_name(dependency, PackageSelector.range_for(null, range, allow_pre));
+
+                            PackageInfo? found;
+                            if (allow_prerelease) {
+                                found = get_package(unity_version, true);
+                            } else {
+                                found = get_package(unity_version, false);
+                                if (found == null && x.version().IsPreRelease) {
+                                    found = get_package(null, true);
+                                }
+                            }
+
                             if (found == null)
                                 throw new VrcGetException($"dependency not found: {dependency}");
 
