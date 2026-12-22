@@ -188,3 +188,22 @@ any `0Harmony.dll` that VRCSDK or other packages bring in, even when they are in
 - Windows: keep `workRoot` short (e.g. `"workRoot": "C:/e2e"`); `Library` paths get long and Unity does not
   like paths over 260 characters.
 - File cloning is used on APFS, btrfs, XFS (and ReFS where Node supports it); elsewhere the base project is copied.
+
+## Known issues
+
+- VPAI always downloads VRChat's official and curated repositories from `packages.vrchat.com`; the runner does
+  not serve them. Such a download sometimes takes longer than `HttpClient`'s 100-second timeout, mostly on Unity
+  2019, and the log then has a `TaskCanceledException`, so the run shows DIFF. Run that scenario again.
+- On Windows, starting different Unity versions at the same time (`--unity A --unity B`) made some 2022.3.22f1
+  runs exit within seconds with code 199 (`Unsupported protocol version` from the licensing client in
+  `Editor.log`). The cause is not known. Run one Unity version at a time.
+- On Unity 2019, the `native-dll-*` results depend on the order in which the file system lists files: Mono's
+  `Directory.Delete` removes subfolders first and stops at the first file it cannot delete. The snapshots were
+  approved on NTFS.
+- Files removed from or renamed in `hook/` stay in existing base projects, since syncing only adds and updates
+  files. Use `base --recreate` after such a change.
+- `.meta` files that only an older version of a fixture package ships are hashed in the snapshot even when Unity
+  generated them for the installed version.
+- OS files such as `.DS_Store` in fixture package folders go into the fixture zips and the snapshots.
+- Prepared answers that are not used are ignored. Only the approved snapshot shows that fewer dialogs appeared.
+- Interactive `open` has not been tried on Unity 2019, where `DisplayDialog` is a native method.
