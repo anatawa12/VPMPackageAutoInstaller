@@ -294,7 +294,6 @@ namespace Anatawa12.VpmPackageAutoInstaller
             await unityProject.do_add_package_request(env, request);
 
             ShowProgress("Saving config changes...", Progress.SavingConfigChanges);
-            await unityProject.save();
             await env.save();
 
             ShowProgress("Refreshing Unity Package Manager...", Progress.RefreshingUnityPackageManger);

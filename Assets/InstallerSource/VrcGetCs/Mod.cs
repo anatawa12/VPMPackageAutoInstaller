@@ -953,23 +953,16 @@ namespace Anatawa12.VrcGet
             Environment env,
             AddPackageRequest request
         ) {
-            // first, add to dependencies
-            foreach (var (name, dep) in request.dependencies()) {
-                this.manifest.add_dependency(name, dep);
-            }
-
-            // then, do install packages
-            await this.do_add_packages_to_locked(env, request.locked());
+            await this.do_add_packages_to_locked(env, request.locked(), request.dependencies(),
+                request.legacy_packages());
 
             //VPAI: skip project_dir since this runs under unity project
             //var project_dir = this.project_dir;
 
-            // finally, try to remove legacy assets
-            manifest.remove_packages(request.legacy_packages());
+            // remove legacy assets
             await Task.WhenAll(
                 request.legacy_files().Select(remove_file)
                     .Concat(request.legacy_folders().Select(remove_folder))
-                    .Concat(request.legacy_packages().Select(remove_package))
             );
 
             async Task remove_meta_file(Path base_path) {
@@ -1009,28 +1002,154 @@ namespace Anatawa12.VrcGet
                 }
                 await remove_meta_file(path);
             }
-            
-            async Task remove_package(string name) {
-                var folder = project_dir.join("Packages").joined(name);
+        }
+
+        /*
+        - Extract new packages to temp directory
+        - Actually install packages
+          - Move old packages to temp directory (remove packages)
+          - Move new packages to Package directory (add packages)
+          - Apply changes to manifest
+        - Cleanup temp directory as possible (errors ignored)
+         */
+        private async Task do_add_packages_to_locked(Environment env, IReadOnlyList<PackageInfo> packages,
+            IEnumerable<(string name, VpmDependency dep)> dependencies, IReadOnlyList<string> remove_names)
+        {
+            var temp_dir_base = project_dir.join(PKG_TEMP_DIR).joined(Guid.NewGuid().ToString());
+            var context = new InstallPackageContext(project_dir.join("Packages"), temp_dir_base);
+
+            // Before all, prepare temp dir
+            await create_dir_all(context.remove_temp_dir);
+            await create_dir_all(context.install_temp_dir);
+
+            try
+            {
+                // Firstly, extract packages
+                await Task.WhenAll(packages.Select(x => env.add_package(x, context.install_temp_dir)));
+
+                // Then, update packages directory
+                await context.move_uninstall_packages(packages.Select(x => x.name()).Concat(remove_names));
+                await context.move_install_packages(packages.Select(x => x.name()));
+
+                // apply changes to manifest
+                foreach (var pkg in packages)
+                    manifest.add_locked(pkg.name(), new VpmLockedDependency(pkg.version(), pkg.vpm_dependencies()));
+                foreach (var (name, dep) in dependencies)
+                    manifest.add_dependency(name, dep);
+                manifest.remove_packages(remove_names);
+                await save();
+            }
+            catch (Exception e)
+            {
+                // When error occurs in installation process, we try rolling back package changes.
+                // Since project manifest file change is the last operation of the project change,
+                // we don't need to rollback manifest changes.
                 try
                 {
-                    await remove_dir_all(folder);
+                    await context.rollback_changes();
                 }
-                catch (IOException e)
+                catch (Exception rollback_error)
                 {
-                    Debug.LogError($"removing legacy package at {name}: {e}");
+                    // Rolling back packages failed. this is very unlikely but this state is very
+                    // fatal and project is in completely broken state so we provide much information
+                    // as possible though error mesasge.
+                    // If user is familiar with vrc-get internals, user might recover packages
+                    // from temp directory so we don't clean temp directory.
+                    throw new IOException(
+                        $"Error rolling back packages: {rollback_error}\n" +
+                        $"original error:{e}\n" +
+                        $"falsy installed packages: {string.Join(", ", context.installed)}\n" +
+                        $"falsy removed packages: {string.Join(", ", context.removed)}", e);
                 }
+
+                // cleanup temp directory when rollback successfully finished
+                await cleanup_temp_dir();
+                throw;
+            }
+
+            // installation process finished successfully
+
+            // cleanup
+            await cleanup_temp_dir();
+
+            async Task cleanup_temp_dir()
+            {
+                // cleanup temp directory
+                // we ignore error since some file might be locked by unity.
+                try { await remove_dir_all(project_dir.join(PKG_TEMP_DIR)); } catch { /* ignored */ }
+                // remove temp dir also if it's empty
+                try { await Task.Run(() => Directory.Delete(project_dir.join(TEMP_DIR).AsString, false)); } catch { /* ignored */ }
             }
         }
 
-        private async Task do_add_packages_to_locked(Environment env, IReadOnlyList<PackageInfo> packages)
+        private const string TEMP_DIR = "Temp";
+        private const string PKG_TEMP_DIR = "Temp/vrc-get";
+
+        /// The context that holds information to restore changes to packages directory when recoverable error occurs
+        private class InstallPackageContext
         {
-            foreach (var pkg in packages)
-                manifest.add_locked(pkg.name(), new VpmLockedDependency(pkg.version(), pkg.vpm_dependencies()));
+            public readonly HashSet<string> removed = new HashSet<string>();
+            public readonly HashSet<string> installed = new HashSet<string>();
 
-            var packages_folder = project_dir.join("Packages");
+            private readonly Path packages_dir;
+            public readonly Path remove_temp_dir;
+            public readonly Path install_temp_dir;
 
-            await Task.WhenAll(packages.Select(x => env.add_package(x, packages_folder)));
+            public InstallPackageContext(Path packages_dir, Path temp_dir_base)
+            {
+                this.packages_dir = packages_dir;
+                remove_temp_dir = temp_dir_base.join("remove");
+                install_temp_dir = temp_dir_base.join("install");
+            }
+
+            public async Task move_uninstall_packages(IEnumerable<string> packages)
+            {
+                // it's expected to cheap to rename (link) packages to temp dir,
+                // so we do it sequentially for simplicity
+                foreach (var package in packages)
+                {
+                    if (removed.Contains(package)) continue;
+
+                    var package_dir = packages_dir.join(package);
+                    var copied_dir = remove_temp_dir.join(package);
+
+                    if (!await Task.Run(() => Directory.Exists(package_dir.AsString)))
+                    {
+                        // the package does not exist, ignore this
+                        continue;
+                    }
+
+                    await rename(package_dir, copied_dir);
+                    removed.Add(package);
+                }
+            }
+
+            public async Task move_install_packages(IEnumerable<string> packages)
+            {
+                foreach (var package in packages)
+                {
+                    await rename(install_temp_dir.join(package), packages_dir.join(package));
+                    installed.Add(package);
+                }
+            }
+
+            public async Task rollback_changes()
+            {
+                foreach (var package in installed.ToList())
+                {
+                    await rename(packages_dir.join(package), install_temp_dir.join(package));
+                    installed.Remove(package);
+                }
+
+                foreach (var package in removed.ToList())
+                {
+                    await rename(remove_temp_dir.join(package), packages_dir.join(package));
+                    removed.Remove(package);
+                }
+            }
+
+            private static Task rename(Path from, Path to) =>
+                Task.Run(() => Directory.Move(from.AsString, to.AsString));
         }
 
         // no remove: VPAI only does adding package
