@@ -12,23 +12,16 @@ message:
 | This will add following repositories:
 | <BASE>/main/vpm.json
 
---- dialog 2: answered ok ---
-title: ERROR
-buttons: [ok]
-message:
-| Error installing packages
-
 ## Packages/vpm-manifest.json
 {
   "dependencies": {
     "com.anatawa12.vpai-e2e.native-same": {
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   },
   "locked": {
     "com.anatawa12.vpai-e2e.native-same": {
-      "dependencies": {},
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   }
 }
@@ -79,19 +72,25 @@ message:
 }
 
 ## packages in Packages/
-com.anatawa12.vpai-e2e.native-same@1.0.0
+com.anatawa12.vpai-e2e.native-same@1.1.0
 
 ## fixture package files
 com.anatawa12.vpai-e2e.native-same/
-  CHANGELOG.txt  6 bytes  sha256:59854984853104df
+  CHANGELOG.txt  6 bytes  sha256:1575e1af4a95f12f
   CHANGELOG.txt.meta  (generated meta, not hashed)
+  Editor/
+    Anatawa12.VpaiE2E.NativeSame.Editor.asmdef  367 bytes  sha256:60b17c98e7539759
+    Anatawa12.VpaiE2E.NativeSame.Editor.asmdef.meta  (generated meta, not hashed)
+    NativeLoader.cs  664 bytes  sha256:d021958256f4371e
+    NativeLoader.cs.meta  (generated meta, not hashed)
+  Editor.meta  (generated meta, not hashed)
   Plugins/
     x86_64/
       vpai_e2e_native.dll  3072 bytes  sha256:26664811985612d1
       vpai_e2e_native.dll.meta  767 bytes  sha256:4cf67a6554dd14d1
     x86_64.meta  (generated meta, not hashed)
   Plugins.meta  (generated meta, not hashed)
-  package.json  221 bytes  sha256:e10c8ed340bd22ba
+  package.json  221 bytes  sha256:e6d214a5c4db0985
   package.json.meta  (generated meta, not hashed)
 
 ## installer files
@@ -99,21 +98,21 @@ Assets/com.anatawa12.vpm-package-auto-installer: removed
 Assets/com.anatawa12.vpm-package-auto-installer.meta: removed
 
 ## VCC settings.json
-(missing)
+{
+  "userRepos": [
+    {
+      "id": "com.anatawa12.vpai-e2e.main",
+      "localPath": "<APPDATA>/VRChatCreatorCompanion/Repos/<GUID>.json",
+      "name": "VPAI E2E fixtures",
+      "url": "<BASE>/main/vpm.json"
+    }
+  ]
+}
 
 ## log (matching logPatterns)
-  at Anatawa12.VpmPackageAutoInstaller.SyncedTask`1[TResult].Execute () [0x?] in <?>:?
-  at Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller+<DoInstallImpl>d__9.MoveNext () [0x?] in <?>:?
-  at Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller.DoInstall () [0x?] in <?>:?
-  at Anatawa12.VrcGet.AddPackage+<add_package>d__0.MoveNext () [0x?] in <?>:?
-  at Anatawa12.VrcGet.AddPackage+<add_remote_package>d__1.MoveNext () [0x?] in <?>:?
-  at Anatawa12.VrcGet.Environment+<add_package>d__20.MoveNext () [0x?] in <?>:?
-  at Anatawa12.VrcGet.UnityProject+<do_add_package_request>d__12.MoveNext () [0x?] in <?>:?
-  at Anatawa12.VrcGet.UnityProject+<do_add_packages_to_locked>d__13.MoveNext () [0x?] in <?>:?
 Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:Execute ()
 Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:OnCompleted (object)
 Anatawa12.VpmPackageAutoInstaller.SynchronizationContextImpl:Execute ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoAutoInstall>d__3:MoveNext ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoInstallImpl>d__9:MoveNext ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller:DoInstall ()
-System.IO.IOException: Could not create file "<PROJECT>/Packages/com.anatawa12.vpai-e2e.native-same/CHANGELOG.txt". File already exists.

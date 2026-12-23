@@ -12,23 +12,16 @@ message:
 | This will add following repositories:
 | <BASE>/main/vpm.json
 
---- dialog 2: answered ok ---
-title: ERROR
-buttons: [ok]
-message:
-| Error installing packages
-
 ## Packages/vpm-manifest.json
 {
   "dependencies": {
     "com.anatawa12.vpai-e2e.native-changed": {
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   },
   "locked": {
     "com.anatawa12.vpai-e2e.native-changed": {
-      "dependencies": {},
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   }
 }
@@ -73,10 +66,10 @@ message:
 }
 
 ## packages in Packages/
-com.anatawa12.vpai-e2e.native-changed (folder without package.json)
+com.anatawa12.vpai-e2e.native-changed@1.1.0
 
 ## fixture package files
-com.anatawa12.vpai-e2e.native-changed/  (no package.json)
+com.anatawa12.vpai-e2e.native-changed/
   CHANGELOG.txt  6 bytes  sha256:1575e1af4a95f12f
   CHANGELOG.txt.meta  (generated meta, not hashed)
   Editor/
@@ -87,31 +80,33 @@ com.anatawa12.vpai-e2e.native-changed/  (no package.json)
   Editor.meta  (generated meta, not hashed)
   Plugins/
     x86_64/
-      vpai_e2e_native.dll  3072 bytes  sha256:26664811985612d1
-      vpai_e2e_native.dll.meta  59 bytes  sha256:59950e01b0f17287
+      vpai_e2e_native.dll  3072 bytes  sha256:91d318e722c51ff1
+      vpai_e2e_native.dll.meta  767 bytes  sha256:008958dda451e35a
     x86_64.meta  (generated meta, not hashed)
   Plugins.meta  (generated meta, not hashed)
+  package.json  227 bytes  sha256:2c3148109fc6bd68
+  package.json.meta  (generated meta, not hashed)
 
 ## installer files
 Assets/com.anatawa12.vpm-package-auto-installer: removed
 Assets/com.anatawa12.vpm-package-auto-installer.meta: removed
 
 ## VCC settings.json
-(missing)
+{
+  "userRepos": [
+    {
+      "id": "com.anatawa12.vpai-e2e.main",
+      "localPath": "<APPDATA>/VRChatCreatorCompanion/Repos/<GUID>.json",
+      "name": "VPAI E2E fixtures",
+      "url": "<BASE>/main/vpm.json"
+    }
+  ]
+}
 
 ## log (matching logPatterns)
-  at Anatawa12.VpmPackageAutoInstaller.SyncedTask`1[TResult].Execute () [0x?] in <?>:?
-  at Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller.DoInstall () [0x?] in <?>:?
-  at Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller.DoInstallImpl () [0x?] in <?>:?
-  at Anatawa12.VrcGet.AddPackage.add_package (Anatawa12.VrcGet.Path global_dir, System.Net.Http.HttpClient http, Anatawa12.VrcGet.PackageInfo package, Anatawa12.VrcGet.Path target_packages_folder) [0x?] in <?>:?
-  at Anatawa12.VrcGet.AddPackage.add_remote_package (Anatawa12.VrcGet.Path global_dir, System.Net.Http.HttpClient http, Anatawa12.VrcGet.PackageJson package, System.Collections.Generic.IDictionary`2[TKey,TValue] headers, Anatawa12.VrcGet.Path target_packages_folder) [0x?] in <?>:?
-  at Anatawa12.VrcGet.Environment.add_package (Anatawa12.VrcGet.PackageInfo package, Anatawa12.VrcGet.Path target_packages_folder) [0x?] in <?>:?
-  at Anatawa12.VrcGet.UnityProject.do_add_package_request (Anatawa12.VrcGet.Environment env, Anatawa12.VrcGet.AddPackageRequest request) [0x?] in <?>:?
-  at Anatawa12.VrcGet.UnityProject.do_add_packages_to_locked (Anatawa12.VrcGet.Environment env, System.Collections.Generic.IReadOnlyList`1[T] packages) [0x?] in <?>:?
 Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:Execute ()
 Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:OnCompleted (object)
 Anatawa12.VpmPackageAutoInstaller.SynchronizationContextImpl:Execute ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoAutoInstall>d__3:MoveNext ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoInstallImpl>d__9:MoveNext ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller:DoInstall ()
-System.IO.IOException: Could not create file "<PROJECT>/Packages/com.anatawa12.vpai-e2e.native-changed/Plugins/x86_64/vpai_e2e_native.dll". File already exists.
