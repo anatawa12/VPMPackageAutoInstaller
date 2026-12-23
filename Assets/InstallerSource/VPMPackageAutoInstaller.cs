@@ -306,19 +306,25 @@ namespace Anatawa12.VpmPackageAutoInstaller
         private static string UnityIncompatibleMessage(VrcGet.Environment env,
             Dictionary<string, VrcGet.VersionRange> unityIncompatibles, bool includePrerelease)
         {
-            if (unityIncompatibles.ContainsKey("com.vrchat.avatars")
-                || unityIncompatibles.ContainsKey("com.vrchat.worlds")
-                || unityIncompatibles.ContainsKey("com.vrchat.base")
-                || unityIncompatibles.ContainsKey("com.vrchat.core.vpm-resolver"))
-            {
-                // VRCSDK has both upper and lower limit. it might hit upper limit
-                if (!Application.unityVersion.StartsWith("2019.", StringComparison.Ordinal))
+            // VRCSDK has both upper and lower limit. it might hit upper limit
+            var currentUnity = VrcGet.UnityVersion.parse(Application.unityVersion);
+            var sdkUnityVersions = new[]
                 {
-                    // it's not unity 2019 so the tool looks requires 2019.x SDK but not 2019.x
-                    return "You're installing tools that require VRCSDK for Unity 2019.x " +
-                           "but you're using other versions of VRCSDK!\n" +
-                           "Please use older VRCSDK or wait for tool updates!";
+                    "com.vrchat.avatars", "com.vrchat.worlds", "com.vrchat.base", "com.vrchat.core.vpm-resolver"
                 }
+                .Where(unityIncompatibles.ContainsKey)
+                .SelectMany(package => UnityVersionsForPackage(package, unityIncompatibles[package]))
+                .Select(x => (x.major, x.minor))
+                .Distinct()
+                .OrderBy(x => x)
+                .ToList();
+            if (currentUnity != null && sdkUnityVersions.Count != 0 && sdkUnityVersions.All(x =>
+                    x.major < currentUnity.major() || x.major == currentUnity.major() && x.minor < currentUnity.minor()))
+            {
+                var sdkUnity = string.Join(" or ", sdkUnityVersions.Select(x => $"{x.major}.{x.minor}"));
+                return $"You're installing tools that require VRCSDK for Unity {sdkUnity} " +
+                       $"but you're using Unity {currentUnity.major()}.{currentUnity.minor()}!\n" +
+                       $"Please use Unity {sdkUnity} or wait for tool updates!";
             }
 
             // otherwise, Upgrade Unity is required.
@@ -329,11 +335,13 @@ namespace Anatawa12.VpmPackageAutoInstaller
             return MinimumUnityVersionMessage(minimumVersion.major, minimumVersion.minor);
 
             VrcGet.PartialUnityVersion MinimumUnityVersionForPackage(string package, VrcGet.VersionRange range) =>
+                UnityVersionsForPackage(package, range).Min();
+
+            IEnumerable<VrcGet.PartialUnityVersion> UnityVersionsForPackage(string package, VrcGet.VersionRange range) =>
                 env.find_packages(package)
                     .Where(x => range.match_pre(x.version(), includePrerelease))
                     .Where(x => x.unity() != null)
-                    .Select(x => x.unity())
-                    .Min();
+                    .Select(x => x.unity());
         }
 
         private static string MinimumUnityVersionMessage(ushort major, byte minor) =>
