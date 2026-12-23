@@ -1063,23 +1063,14 @@ namespace Anatawa12.VrcGet
                 }
 
                 // cleanup temp directory when rollback successfully finished
-                await cleanup_temp_dir();
+                await context.cleanup_temp_dir(project_dir);
                 throw;
             }
 
             // installation process finished successfully
 
             // cleanup
-            await cleanup_temp_dir();
-
-            async Task cleanup_temp_dir()
-            {
-                // cleanup temp directory
-                // we ignore error since some file might be locked by unity.
-                try { await remove_dir_all(project_dir.join(PKG_TEMP_DIR)); } catch { /* ignored */ }
-                // remove temp dir also if it's empty
-                try { await Task.Run(() => Directory.Delete(project_dir.join(TEMP_DIR).AsString, false)); } catch { /* ignored */ }
-            }
+            await context.cleanup_temp_dir(project_dir);
         }
 
         private const string TEMP_DIR = "Temp";
@@ -1145,6 +1136,62 @@ namespace Anatawa12.VrcGet
                 {
                     await rename(remove_temp_dir.join(package), packages_dir.join(package));
                     removed.Remove(package);
+                }
+            }
+
+            public async Task cleanup_temp_dir(Path project_dir)
+            {
+                // On Windows, AssetDatabase.Refresh might hang if old package folders are left in the
+                // temp directory, so we move the contents out of them and remove the folders.
+                await Task.Run(() =>
+                {
+                    var moved_dir = project_dir.join(PKG_TEMP_DIR).joined(Guid.NewGuid().ToString());
+                    foreach (var dir in new[] { remove_temp_dir, install_temp_dir })
+                    {
+                        var moved_dir_for = moved_dir.join(System.IO.Path.GetFileName(dir.AsString));
+                        foreach (var package in read_dir_names(dir, true))
+                        {
+                            var package_dir = dir.join(package);
+                            var moved_package_dir = moved_dir_for.join(package);
+                            try { Directory.CreateDirectory(moved_package_dir.AsString); } catch { /* ignored */ }
+                            foreach (var name in read_dir_names(package_dir, false))
+                            {
+                                var from = package_dir.join(name).AsString;
+                                var moved = moved_package_dir.join(name).AsString;
+                                try
+                                {
+                                    if (Directory.Exists(from)) Directory.Move(from, moved);
+                                    else File.Move(from, moved);
+                                }
+                                catch { /* ignored */ }
+                            }
+                            try { Directory.Delete(package_dir.AsString, false); } catch { /* ignored */ }
+                        }
+                    }
+                });
+
+                // we ignore errors since some file might be locked by unity.
+                try { await remove_dir_all(project_dir.join(PKG_TEMP_DIR)); } catch { /* ignored */ }
+                // remove temp dir also if it's empty
+                try { await Task.Run(() => Directory.Delete(project_dir.join(TEMP_DIR).AsString, false)); } catch { /* ignored */ }
+
+                // we collect names before renaming entries since renaming while reading the directory might skip some.
+                // `dirs_only` skips linked package folders so that we never move the contents of their targets.
+                string[] read_dir_names(Path dir, bool dirs_only)
+                {
+                    try
+                    {
+                        if (!dirs_only)
+                            return Directory.GetFileSystemEntries(dir.AsString).Select(System.IO.Path.GetFileName).ToArray();
+                        return new DirectoryInfo(dir.AsString).GetDirectories()
+                            .Where(x => (x.Attributes & FileAttributes.ReparsePoint) == 0)
+                            .Select(x => x.Name)
+                            .ToArray();
+                    }
+                    catch
+                    {
+                        return Array.Empty<string>();
+                    }
                 }
             }
 
