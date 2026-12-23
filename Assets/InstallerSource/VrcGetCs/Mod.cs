@@ -1111,6 +1111,15 @@ namespace Anatawa12.VrcGet
                     return unity.major() == 2019;
                 case "com.vrchat.core.vpm-resolver" when is_resolver_for_2019(package.version()):
                     return unity.major() == 2019;
+                case "com.vrchat.avatars" when package.unity() != null:
+                case "com.vrchat.worlds" when package.unity() != null:
+                case "com.vrchat.base" when package.unity() != null:
+                {
+                    // For VRCSDK, we enforce matching unity minor version.
+                    // This is NOT part of VPM specification, but prevents incorrectly installing VRCSDK for 2022 in Unity 6000 series
+                    var target_unity = package.unity();
+                    return target_unity.major == unity.major() && target_unity.minor == unity.minor();
+                }
                 default:
                     if (package.unity() is PartialUnityVersion min_unity)
                         return unity >= new UnityVersion(min_unity.major, min_unity.minor, 0, ReleaseType.Alpha, 0);
