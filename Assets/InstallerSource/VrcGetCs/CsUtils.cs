@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.IO.Compression;
+using System.Text;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -187,7 +189,7 @@ namespace Anatawa12.VrcGet
 
 
         public static async Task WriteAllText(Path path, string content) =>
-            await Task.Run(() => File.WriteAllText(path.AsString, content));
+            await Task.Run(() => Fs.WriteAllText(path.AsString, content));
 
         /// Atomically writes file.
         /// This works as:
@@ -205,10 +207,10 @@ namespace Anatawa12.VrcGet
                     temp_path = $"{target}.temp.{i}";
                     try
                     {
-                        temp = new FileStream(temp_path, FileMode.CreateNew, FileAccess.Write);
+                        temp = Fs.OpenStream(temp_path, FileMode.CreateNew, FileAccess.Write);
                         break;
                     }
-                    catch (IOException) when (File.Exists(temp_path))
+                    catch (IOException) when (Fs.FileExists(temp_path))
                     {
                     }
                 }
@@ -224,44 +226,18 @@ namespace Anatawa12.VrcGet
                 }
                 catch
                 {
-                    try { File.Delete(temp_path); } catch { /* ignore errors */ }
+                    try { Fs.DeleteFile(temp_path); } catch { /* ignore errors */ }
                     throw;
                 }
 
-                rename_file(temp_path, target);
+                Fs.RenameFile(temp_path, target);
             });
-
-        /// Renames file like std::fs::rename; `to` is replaced if it exists.
-        private static void rename_file(string from, string to)
-        {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                // File.Replace is ReplaceFileW, which opens `from` without sharing and renames twice.
-                if (!MoveFileExW(from, to, MOVEFILE_REPLACE_EXISTING))
-                {
-                    var error = Marshal.GetLastWin32Error();
-                    throw new IOException($"{new Win32Exception(error).Message}: '{from}' -> '{to}'",
-                        unchecked((int)0x80070000 | error));
-                }
-            }
-            else if (File.Exists(to))
-                File.Replace(from, to, null);
-            else
-                File.Move(from, to);
-        }
-
-        private const uint MOVEFILE_REPLACE_EXISTING = 1;
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool MoveFileExW(string from, string to, uint flags);
-
         public static async Task create_dir_all(Path path) =>
-            await Task.Run(() => Directory.CreateDirectory(path.AsString));
+            await Task.Run(() => Fs.CreateDirectory(path.AsString));
         public static async Task remove_dir_all(Path path) =>
-            await Task.Run(() => Directory.Delete(path.AsString, true));
+            await Task.Run(() => Fs.DeleteDirectory(path.AsString, true));
         public static async Task remove_file(Path path) =>
-            await Task.Run(() => File.Delete(path.AsString));
+            await Task.Run(() => Fs.DeleteFile(path.AsString));
 
         public static void AddAllTo<T>(this IEnumerable<T> self, List<T> collection)
         {
@@ -386,5 +362,98 @@ namespace Anatawa12.VrcGet
     internal class OfflineModeException : VrcGetException
     {
         public OfflineModeException() : base("Offline Mode") {}
+    }
+
+    // VPAI: Mono in Unity doesn't add \\?\ to long paths on Windows, so we add it when Mono accepts \\?\ paths.
+    // Mono in Unity 2019 rejects \\?\ paths with ArgumentException, so we use paths as is there.
+    // CoreCLR adds \\?\ by itself.
+    internal static class Fs
+    {
+        private const string ExtendedPrefix = @"\\?\";
+        private static readonly bool use_extended_path = detect_extended_path();
+
+        private static bool detect_extended_path()
+        {
+            if (SystemPath.DirectorySeparatorChar != '\\' || Type.GetType("Mono.Runtime") == null) return false;
+            var cwd = Directory.GetCurrentDirectory();
+            if (!is_drive_path(cwd)) return false;
+            try
+            {
+                File.GetAttributes(ExtendedPrefix + cwd);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool is_drive_path(string path) =>
+            path.Length >= 3 && path[1] == ':' && (path[2] == '\\' || path[2] == '/');
+
+        private static string os(string path)
+        {
+            if (!use_extended_path || path.StartsWith(ExtendedPrefix, StringComparison.Ordinal)) return path;
+            var full = SystemPath.GetFullPath(path).Replace('/', '\\');
+            return is_drive_path(full) ? ExtendedPrefix + full : path;
+        }
+
+        private static string from_os(string path) =>
+            path.StartsWith(ExtendedPrefix, StringComparison.Ordinal) ? path.Substring(ExtendedPrefix.Length) : path;
+
+        public static bool FileExists(string path) => File.Exists(os(path));
+        public static bool DirectoryExists(string path) => Directory.Exists(os(path));
+        public static void CreateDirectory(string path) => Directory.CreateDirectory(os(path));
+        public static void DeleteDirectory(string path, bool recursive = false) => Directory.Delete(os(path), recursive);
+        public static void DeleteFile(string path) => File.Delete(os(path));
+        public static void MoveDirectory(string from, string to) => Directory.Move(os(from), os(to));
+        public static void MoveFile(string from, string to) => File.Move(os(from), os(to));
+
+        /// Renames file like std::fs::rename; `to` is replaced if it exists.
+        public static void RenameFile(string from, string to)
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                // File.Replace is ReplaceFileW, which opens `from` without sharing and renames twice.
+                if (!MoveFileExW(win32(from), win32(to), MOVEFILE_REPLACE_EXISTING))
+                {
+                    var error = Marshal.GetLastWin32Error();
+                    throw new IOException($"{new Win32Exception(error).Message}: '{from}' -> '{to}'",
+                        unchecked((int)0x80070000 | error));
+                }
+            }
+            else if (File.Exists(to))
+                File.Replace(from, to, null);
+            else
+                File.Move(from, to);
+        }
+
+        private const uint MOVEFILE_REPLACE_EXISTING = 1;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool MoveFileExW(string from, string to, uint flags);
+
+        // P/Invoke doesn't add \\?\ on any runtime.
+        private static string win32(string path)
+        {
+            if (path.StartsWith(ExtendedPrefix, StringComparison.Ordinal)) return path;
+            var full = SystemPath.GetFullPath(path).Replace('/', '\\');
+            return is_drive_path(full) ? ExtendedPrefix + full : full;
+        }
+
+        public static void CopyFile(string from, string to) => File.Copy(os(from), os(to));
+        public static FileStream OpenRead(string path) => File.OpenRead(os(path));
+        public static FileStream Open(string path, FileMode mode, FileAccess access) => File.Open(os(path), mode, access);
+        public static FileStream OpenStream(string path, FileMode mode, FileAccess access) =>
+            new FileStream(os(path), mode, access);
+        public static string ReadAllText(string path, Encoding encoding) => File.ReadAllText(os(path), encoding);
+        public static void WriteAllText(string path, string content) => File.WriteAllText(os(path), content);
+        public static string[] GetDirectories(string path) => Directory.GetDirectories(os(path)).Select(from_os).ToArray();
+        public static string[] GetFileSystemEntries(string path) =>
+            Directory.GetFileSystemEntries(os(path)).Select(from_os).ToArray();
+        public static DirectoryInfo GetDirectoryInfo(string path) => new DirectoryInfo(os(path));
+        public static void ExtractToFile(ZipArchiveEntry entry, string path, bool overwrite) =>
+            entry.ExtractToFile(os(path), overwrite);
     }
 }

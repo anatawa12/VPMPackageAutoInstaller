@@ -675,7 +675,7 @@ namespace Anatawa12.VrcGet
                 result = ((UnityEditor.PackageManager.PackageInfo[])getAll.Invoke(null, null)).Select(x => x.name)
                     .ToArray();
             else
-                result = await Task.Run(() => Directory.GetDirectories(packages.AsString));
+                result = await Task.Run(() => Fs.GetDirectories(packages.AsString));
 
             return result;
         }
@@ -883,7 +883,7 @@ namespace Anatawa12.VrcGet
             if (valid_path(relative))
             {
                 path = this.project_dir.join(path);
-                var (file_exists, dir_exists) = await Task.Run(() => (File.Exists(path.AsString), Directory.Exists(path.AsString))); // VPAI: C# impl
+                var (file_exists, dir_exists) = await Task.Run(() => (Fs.FileExists(path.AsString), Fs.DirectoryExists(path.AsString))); // VPAI: C# impl
                 if (file_exists && is_file)
                     return LegacyInfo.FoundFile(path);
                 if (dir_exists && !is_file)
@@ -935,7 +935,7 @@ namespace Anatawa12.VrcGet
                 if (string.IsNullOrEmpty(path)) continue;
                 if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;
 
-                var is_file_actual = File.Exists(path);
+                var is_file_actual = Fs.FileExists(path);
                 if (is_file_actual != is_file) continue;
 
                 if (is_file) {
@@ -1104,7 +1104,7 @@ namespace Anatawa12.VrcGet
                     var package_dir = packages_dir.join(package);
                     var copied_dir = remove_temp_dir.join(package);
 
-                    if (!await Task.Run(() => Directory.Exists(package_dir.AsString)))
+                    if (!await Task.Run(() => Fs.DirectoryExists(package_dir.AsString)))
                     {
                         // the package does not exist, ignore this
                         continue;
@@ -1153,19 +1153,19 @@ namespace Anatawa12.VrcGet
                         {
                             var package_dir = dir.join(package);
                             var moved_package_dir = moved_dir_for.join(package);
-                            try { Directory.CreateDirectory(moved_package_dir.AsString); } catch { /* ignored */ }
+                            try { Fs.CreateDirectory(moved_package_dir.AsString); } catch { /* ignored */ }
                             foreach (var name in read_dir_names(package_dir, false))
                             {
                                 var from = package_dir.join(name).AsString;
                                 var moved = moved_package_dir.join(name).AsString;
                                 try
                                 {
-                                    if (Directory.Exists(from)) Directory.Move(from, moved);
-                                    else File.Move(from, moved);
+                                    if (Fs.DirectoryExists(from)) Fs.MoveDirectory(from, moved);
+                                    else Fs.MoveFile(from, moved);
                                 }
                                 catch { /* ignored */ }
                             }
-                            try { Directory.Delete(package_dir.AsString, false); } catch { /* ignored */ }
+                            try { Fs.DeleteDirectory(package_dir.AsString, false); } catch { /* ignored */ }
                         }
                     }
                 });
@@ -1173,7 +1173,7 @@ namespace Anatawa12.VrcGet
                 // we ignore errors since some file might be locked by unity.
                 try { await remove_dir_all(project_dir.join(PKG_TEMP_DIR)); } catch { /* ignored */ }
                 // remove temp dir also if it's empty
-                try { await Task.Run(() => Directory.Delete(project_dir.join(TEMP_DIR).AsString, false)); } catch { /* ignored */ }
+                try { await Task.Run(() => Fs.DeleteDirectory(project_dir.join(TEMP_DIR).AsString, false)); } catch { /* ignored */ }
 
                 // we collect names before renaming entries since renaming while reading the directory might skip some.
                 // `dirs_only` skips linked package folders so that we never move the contents of their targets.
@@ -1182,8 +1182,8 @@ namespace Anatawa12.VrcGet
                     try
                     {
                         if (!dirs_only)
-                            return Directory.GetFileSystemEntries(dir.AsString).Select(System.IO.Path.GetFileName).ToArray();
-                        return new DirectoryInfo(dir.AsString).GetDirectories()
+                            return Fs.GetFileSystemEntries(dir.AsString).Select(System.IO.Path.GetFileName).ToArray();
+                        return Fs.GetDirectoryInfo(dir.AsString).GetDirectories()
                             .Where(x => (x.Attributes & FileAttributes.ReparsePoint) == 0)
                             .Select(x => x.Name)
                             .ToArray();
@@ -1196,7 +1196,7 @@ namespace Anatawa12.VrcGet
             }
 
             private static Task rename(Path from, Path to) =>
-                Task.Run(() => Directory.Move(from.AsString, to.AsString));
+                Task.Run(() => Fs.MoveDirectory(from.AsString, to.AsString));
         }
 
         // no remove: VPAI only does adding package
@@ -1312,7 +1312,7 @@ namespace Anatawa12.VrcGet
         {
             try
             {
-                return Task.FromResult(File.OpenRead(path));
+                return Task.FromResult(Fs.OpenRead(path));
             }
             catch (FileNotFoundException)
             {
@@ -1325,7 +1325,7 @@ namespace Anatawa12.VrcGet
         {
             try
             {
-                return await Task.Run(() => File.ReadAllText(path.ToString(), Encoding.UTF8));
+                return await Task.Run(() => Fs.ReadAllText(path.ToString(), Encoding.UTF8));
             }
             catch (FileNotFoundException)
             {

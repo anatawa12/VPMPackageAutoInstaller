@@ -71,7 +71,7 @@ namespace Anatawa12.VrcGet
             using (var archive = new ZipArchive(zip_file, ZipArchiveMode.Read, false))
             {
                 var dest = SystemPath.GetFullPath(dest_folder.AsString);
-                Directory.CreateDirectory(dest);
+                Fs.CreateDirectory(dest);
                 var dest_prefix = dest.EndsWith(SystemPath.DirectorySeparatorChar.ToString()) ? dest : dest + SystemPath.DirectorySeparatorChar;
                 foreach (var entry in archive.Entries)
                 {
@@ -81,12 +81,12 @@ namespace Anatawa12.VrcGet
 
                     if (SystemPath.GetFileName(path).Length == 0)
                     {
-                        Directory.CreateDirectory(path);
+                        Fs.CreateDirectory(path);
                     }
                     else
                     {
-                        Directory.CreateDirectory(SystemPath.GetDirectoryName(path));
-                        entry.ExtractToFile(path, false);
+                        Fs.CreateDirectory(SystemPath.GetDirectoryName(path));
+                        Fs.ExtractToFile(entry, path, false);
                     }
                 }
             }
@@ -123,8 +123,8 @@ namespace Anatawa12.VrcGet
             FileStream cache_file = null;
             try
             {
-                cache_file = File.OpenRead(zip_path.AsString);
-                using (var sha_file = File.OpenRead(sha_path.AsString))
+                cache_file = Fs.OpenRead(zip_path.AsString);
+                using (var sha_file = Fs.OpenRead(sha_path.AsString))
                 {
                     var buf = new byte[256 / 8];
                     await sha_file.ReadExactAsync(buf);
@@ -230,7 +230,7 @@ namespace Anatawa12.VrcGet
 
             try
             {
-                cache_file = File.Open(zip_path.AsString, FileMode.OpenOrCreate, FileAccess.ReadWrite);
+                cache_file = Fs.Open(zip_path.AsString, FileMode.OpenOrCreate, FileAccess.ReadWrite);
                 cache_file.Position = 0;
 
                 var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -305,7 +305,7 @@ namespace Anatawa12.VrcGet
             void Inner(string sourceDir, string destinationDir)
             {
                 // Get information about the source directory
-                var dir = new DirectoryInfo(sourceDir);
+                var dir = Fs.GetDirectoryInfo(sourceDir);
 
                 // Check if the source directory exists
                 if (!dir.Exists)
@@ -315,13 +315,13 @@ namespace Anatawa12.VrcGet
                 DirectoryInfo[] dirs = dir.GetDirectories();
 
                 // Create the destination directory
-                Directory.CreateDirectory(destinationDir);
+                Fs.CreateDirectory(destinationDir);
 
                 // Get the files in the source directory and copy to the destination directory
                 foreach (FileInfo file in dir.GetFiles())
                 {
                     string targetFilePath = System.IO.Path.Combine(destinationDir, file.Name);
-                    file.CopyTo(targetFilePath);
+                    Fs.CopyFile(file.FullName, targetFilePath);
                 }
 
                 // If recursive and copying subdirectories, recursively call this method

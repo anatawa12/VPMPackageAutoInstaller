@@ -151,7 +151,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
             }
 
             var config =
-                new VpaiConfig(new JsonParser(File.ReadAllText(configJson, Encoding.UTF8)).Parse(JsonType.Obj));
+                new VpaiConfig(new JsonParser(VrcGet.Fs.ReadAllText(configJson, Encoding.UTF8)).Parse(JsonType.Obj));
 
             var unityVersion = VrcGet.UnityVersion.parse(Application.unityVersion);
             if (unityVersion != null && config.minimumUnity != null)
@@ -366,26 +366,26 @@ namespace Anatawa12.VpmPackageAutoInstaller
         private static void RemoveFileAsset(string guid)
         {
             var path = AssetDatabase.GUIDToAssetPath(guid);
-            if (File.Exists(path))
+            if (VrcGet.Fs.FileExists(path))
             {
                 SetDirty(path);
                 try
                 {
-                    File.Delete(path);
-                    File.Delete(path + ".meta");
+                    VrcGet.Fs.DeleteFile(path);
+                    VrcGet.Fs.DeleteFile(path + ".meta");
                 }
                 catch (IOException e)
                 {
                     Debug.LogError($"error removing installer: {e}");
                 }
             }
-            else if (Directory.Exists(path))
+            else if (VrcGet.Fs.DirectoryExists(path))
             {
                 SetDirty(path);
                 try
                 {
-                    Directory.Delete(path);
-                    File.Delete(path + ".meta");
+                    VrcGet.Fs.DeleteDirectory(path);
+                    VrcGet.Fs.DeleteFile(path + ".meta");
                 }
                 catch (IOException e)
                 {
