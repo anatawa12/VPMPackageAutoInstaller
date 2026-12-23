@@ -72,7 +72,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
                 return;
             }
 
-            await Task.Delay(1);
+            await Task.Yield();
 
             bool installSuccessfull = DoInstall();
 
