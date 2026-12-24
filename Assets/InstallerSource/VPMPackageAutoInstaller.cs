@@ -456,7 +456,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
             else if (obj is JsonObj json)
             {
                 url = json.Get("url", JsonType.String);
-                headers = json.Get("vpmDependencies", JsonType.Obj, true)
+                headers = json.Get("headers", JsonType.Obj, true)
                               ?.ToDictionary(x => x.Item1, x => (string)x.Item2)
                           ?? new Dictionary<string, string>();
             }
