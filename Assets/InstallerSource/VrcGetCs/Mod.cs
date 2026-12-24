@@ -131,11 +131,24 @@ namespace Anatawa12.VrcGet
             self.user_packages.Clear();
             foreach (var x in self.get_user_package_folders())
             {
-                var package_json = await load_json_or_else(x.join("package.json"), y => new PackageJson(y),
-                    () => null);
+                PackageJson package_json;
+                try
+                {
+                    package_json = await load_json_or_else(x.join("package.json"), y => new PackageJson(y),
+                        () => null);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"Failed to load package.json in {x}: {e}");
+                    continue;
+                }
                 if (package_json != null)
                 {
                     self.user_packages.Add((x, package_json));
+                }
+                else
+                {
+                    Debug.LogWarning($"package.json not found in {x}");
                 }
             }
         }
