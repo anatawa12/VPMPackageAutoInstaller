@@ -300,6 +300,11 @@ namespace Anatawa12.VrcGet
             Debug.Assert(response != null, nameof(response) + " != null");
             var (remote_repo, etag) = response.Value;
 
+            var repo_id = remote_repo.id();
+            if (repo_id != null && (get_user_repos().Any(x => x.id == repo_id)
+                                    || PendingRepositories.Any(x => repo_cache.get_repo(x.path)?.id() == repo_id)))
+                return; // allow already added
+
             var localCache = new LocalCachedRepository(remote_repo, headers ?? new Dictionary<string, string>());
             // set etag
             if (etag != null) {
@@ -309,20 +314,20 @@ namespace Anatawa12.VrcGet
             }
             var localPath = get_repos_dir().join($"{Guid.NewGuid()}.json");
             repo_cache.AddRepository(localPath, localCache);
-            PendingRepositories.Add((localPath, remote_repo.url()));
+            PendingRepositories.Add((localPath, url));
         }
 
         public async Task SavePendingRepositories()
         {
             for (var i = PendingRepositories.Count - 1; i >= 0; i--)
             {
-                var (localPath, _) = PendingRepositories[i];
+                var (localPath, url) = PendingRepositories[i];
                 PendingRepositories.RemoveAt(i);
 
                 var localCache = repo_cache.get_repo(localPath);
                 Debug.Assert(localCache != null, nameof(localCache) + " != null");
                 await write_repo(localPath, localCache);
-                var repo_setting = new UserRepoSetting(localPath, localCache.name(), localCache.url(), localCache.id());
+                var repo_setting = new UserRepoSetting(localPath, localCache.name(), url, localCache.id());
                 repo_setting.headers = localCache.headers();
                 add_user_repo(repo_setting);
             }

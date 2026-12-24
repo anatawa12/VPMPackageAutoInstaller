@@ -178,7 +178,8 @@ namespace Anatawa12.VpmPackageAutoInstaller
             await env.load_package_infos(true);
 
             ShowProgress("Downloading new repositories...", Progress.DownloadingNewRepositories);
-            await Task.WhenAll(config.vpmRepositories.Select(repoUrl => env.AddPendingRepository(repoUrl.url, null, repoUrl.headers)));
+            await Task.WhenAll(config.vpmRepositories.GroupBy(x => x.url).Select(x => x.First())
+                .Select(repoUrl => env.AddPendingRepository(repoUrl.url, null, repoUrl.headers)));
 
             ShowProgress("Resolving dependencies...", Progress.ResolvingDependencies);
             var includePrerelease = config.includePrerelease;
