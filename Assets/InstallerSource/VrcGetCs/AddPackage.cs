@@ -256,9 +256,9 @@ namespace Anatawa12.VrcGet
 
                 return result = cache_file;
             }
-            catch
+            catch (Exception e)
             {
-                return null;
+                throw new IOException($"Error downloading {url}: {e.Message}", e);
             }
             finally
             {
