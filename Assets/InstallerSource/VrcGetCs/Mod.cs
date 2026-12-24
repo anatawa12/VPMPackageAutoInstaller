@@ -282,7 +282,7 @@ namespace Anatawa12.VrcGet
             var repo_name = name ?? remote_repo.name();
             var repo_id = remote_repo.id();
 
-            if (get_user_repos().Any(x => x.id == repo_id))
+            if (repo_id != null && get_user_repos().Any(x => x.id == repo_id))
                 throw new VrcGetException("Already Added");
 
             var local_cache = new LocalCachedRepository(remote_repo, headers ?? new Dictionary<string, string>());
