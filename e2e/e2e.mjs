@@ -288,6 +288,7 @@ function loadScenarios() {
         dialogs: s.dialogs ?? [], // array, or { "<unity version>": [...], "*": [...] }
         platforms: s.platforms, // e.g. ["win32"]; process.platform values
         installed: s.installed ?? [], // fixture packages installed before the run
+        upmDependencies: s.upmDependencies ?? {}, // added to the dependencies of Packages/manifest.json
         unavailableZips: s.unavailableZips ?? [], // "<name>@<version>" whose zip returns 404
         requireLoadedModules: s.requireLoadedModules ?? [], // Windows: native modules that must be loaded when the installer runs
         setup: s.setup ?? [],
@@ -490,6 +491,7 @@ async function prepareRunServed(config, { scenario, unity }, served, dll, source
   const overlay = path.join(scenario.dir, "project");
   if (fs.existsSync(overlay)) fs.cpSync(overlay, projectDir, { recursive: true, force: true });
   installFixturePackages(projectDir, scenario);
+  addUpmDependencies(projectDir, substitute(scenario.upmDependencies, vars));
   const vcc = path.join(scenario.dir, "vcc");
   if (fs.existsSync(vcc)) {
     const vccDest = path.join(appdataDir, "VRChatCreatorCompanion");
@@ -549,6 +551,14 @@ async function prepareRunServed(config, { scenario, unity }, served, dll, source
       fs.writeFileSync(path.join(runDir, "requests.log"), served.requests.join("\n") + "\n");
     },
   };
+}
+
+function addUpmDependencies(projectDir, dependencies) {
+  if (!Object.keys(dependencies).length) return;
+  const manifestPath = path.join(projectDir, "Packages", "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  manifest.dependencies = { ...manifest.dependencies, ...dependencies };
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 }
 
 /**

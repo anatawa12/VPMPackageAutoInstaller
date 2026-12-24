@@ -1,0 +1,7 @@
+{
+  "name": "com.anatawa12.vpai-e2e.bad-manifest",
+  "displayName": "VPAI E2E bad-manifest",
+  "version": "1.0.0",
+  "description": "embedded package whose vpmDependencies cannot be parsed by VPAI",
+  "vpmDependencies": { "com.anatawa12.vpai-e2e.a": "not a range" }
+}

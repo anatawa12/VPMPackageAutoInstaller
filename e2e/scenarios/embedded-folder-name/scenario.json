@@ -1,0 +1,9 @@
+{
+  "description": "an embedded package in a folder named differently from the package is not installed again",
+  "installer": {
+    "vpmRepositories": ["{{BASE}}/main/vpm.json"],
+    "vpmDependencies": { "com.anatawa12.vpai-e2e.a": "^1.1.0" }
+  },
+  "dialogs": ["ok"],
+  "checkPaths": ["Packages/VpaiE2E-A", "Packages/com.anatawa12.vpai-e2e.a"]
+}
