@@ -126,7 +126,7 @@ namespace Anatawa12.VrcGet
                 cache_file = Fs.OpenRead(zip_path.AsString);
                 using (var sha_file = Fs.OpenRead(sha_path.AsString))
                 {
-                    var buf = new byte[256 / 8];
+                    var buf = new byte[256 / 4];
                     await sha_file.ReadExactAsync(buf);
                     var hex = parse_hex_256_bytes(buf);
 
@@ -173,7 +173,7 @@ namespace Anatawa12.VrcGet
                 for (var i = 0; i < bytes.Length; i++)
                 {
                     var upper = ParseChar(hex[i * 2 + 0]);
-                    var lower = ParseChar(hex[i * 2 + 0]);
+                    var lower = ParseChar(hex[i * 2 + 1]);
                     if (upper == 255 || lower == 255) return null;
                     bytes[i] = (byte)(upper << 4 | lower);
                 }
@@ -194,7 +194,7 @@ namespace Anatawa12.VrcGet
                 for (var i = 0; i < bytes.Length; i++)
                 {
                     var upper = ParseChar(hex[i * 2 + 0]);
-                    var lower = ParseChar(hex[i * 2 + 0]);
+                    var lower = ParseChar(hex[i * 2 + 1]);
                     if (upper == 255 || lower == 255) return null;
                     bytes[i] = (byte)(upper << 4 | lower);
                 }
