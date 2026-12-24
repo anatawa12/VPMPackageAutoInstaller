@@ -1056,7 +1056,12 @@ namespace Anatawa12.VrcGet
             try
             {
                 // Firstly, extract packages
-                await Task.WhenAll(packages.Select(x => env.add_package(x, context.install_temp_dir)));
+                await Task.WhenAll(packages.Select(async x =>
+                {
+                    if (!valid_package_name(x.name()))
+                        throw new IOException("Insecure package name");
+                    await env.add_package(x, context.install_temp_dir);
+                }));
 
                 // Then, update packages directory
                 await context.move_uninstall_packages(packages.Select(x => x.name()).Concat(remove_names));
@@ -1103,6 +1108,10 @@ namespace Anatawa12.VrcGet
             // cleanup
             await context.cleanup_temp_dir(project_dir);
         }
+
+        private static bool valid_package_name(string name) =>
+            name.Length != 0 && name.IndexOfAny(new[] { '/', '\\' }) == -1 && name != "." && name != ".." &&
+            !System.IO.Path.IsPathRooted(name);
 
         private const string TEMP_DIR = "Temp";
         private const string PKG_TEMP_DIR = "Temp/vrc-get";
