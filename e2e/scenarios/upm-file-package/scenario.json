@@ -1,5 +1,6 @@
 {
   "description": "a package added with file: in manifest.json is not overwritten or removed (#66)",
+  "unity": ["2019.4.31f1", "2022.3.22f1", "6000.0.67f1"],
   "installer": {
     "vpmRepositories": ["{{BASE}}/main/vpm.json"],
     "vpmDependencies": { "com.anatawa12.vpai-e2e.a": "^1.0.0" }
