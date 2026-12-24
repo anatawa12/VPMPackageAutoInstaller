@@ -230,7 +230,7 @@ namespace Anatawa12.VrcGet
 
             try
             {
-                cache_file = Fs.Open(zip_path.AsString, FileMode.OpenOrCreate, FileAccess.ReadWrite);
+                cache_file = Fs.Open(zip_path.AsString, FileMode.Create, FileAccess.ReadWrite);
                 cache_file.Position = 0;
 
                 var request = new HttpRequestMessage(HttpMethod.Get, url);
