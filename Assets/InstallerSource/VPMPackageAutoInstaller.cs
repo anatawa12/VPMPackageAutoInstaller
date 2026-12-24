@@ -332,6 +332,9 @@ namespace Anatawa12.VpmPackageAutoInstaller
                 .Select(p => MinimumUnityVersionForPackage(p.Key, p.Value))
                 .Max();
 
+            if (minimumVersion == null)
+                return $"You're installing packages that are not compatible with Unity {Application.unityVersion}!";
+
             return MinimumUnityVersionMessage(minimumVersion.major, minimumVersion.minor);
 
             VrcGet.PartialUnityVersion MinimumUnityVersionForPackage(string package, VrcGet.VersionRange range) =>
