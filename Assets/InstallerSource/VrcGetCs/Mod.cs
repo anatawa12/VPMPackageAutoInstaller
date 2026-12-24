@@ -661,9 +661,9 @@ namespace Anatawa12.VrcGet
             var unlockedPackages = new List<(string, PackageJson)>();
 
             var packages = unityFound.join("Packages");
-            foreach (var dir in await GetListOfPackages(packages))
+            foreach (var (dir, path) in await GetListOfPackages(packages))
             {
-                var read = await try_read_unlocked_package(dir, packages.join(dir));
+                var read = await try_read_unlocked_package(dir, path);
                 var is_installed = false;
                 if (read.Item2 is PackageJson parsed)
                 {
@@ -682,9 +682,14 @@ namespace Anatawa12.VrcGet
             return new UnityProject(unityFound, vpmManifest, unlockedPackages, installed_packages, unity_version);
         }
 
-        // VPAI: use UnityEditor API to get list of packages
-        public static async Task<string[]> GetListOfPackages(Path packages)
+        // VPAI: packages added with file: in manifest.json are not in Packages but Unity remaps Packages/<name> to them,
+        // so we also use UnityEditor API to list them with their actual folders.
+        public static async Task<(string dirName, Path path)[]> GetListOfPackages(Path packages)
         {
+            var dirs = await Task.Run(() => Fs.GetDirectories(packages.AsString));
+            var result = dirs.Select(x => System.IO.Path.GetFileName(x)).Select(x => (x, packages.join(x))).ToList();
+            var dirFullPaths = new HashSet<string>(dirs.Select(System.IO.Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
+
             var packageInfos = typeof(UnityEditor.PackageManager.PackageInfo);
             var bindingFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public |
                                System.Reflection.BindingFlags.NonPublic;
@@ -693,14 +698,18 @@ namespace Anatawa12.VrcGet
             if (getAll == null)
                 getAll = packageInfos.GetMethod("GetAllRegisteredPackages", bindingFlags);
 
-            string[] result;
             if (getAll != null)
-                result = ((UnityEditor.PackageManager.PackageInfo[])getAll.Invoke(null, null)).Select(x => x.name)
-                    .ToArray();
-            else
-                result = await Task.Run(() => Fs.GetDirectories(packages.AsString));
+            {
+                foreach (var info in (UnityEditor.PackageManager.PackageInfo[])getAll.Invoke(null, null))
+                {
+                    if (string.IsNullOrEmpty(info.resolvedPath)) continue;
+                    if (dirFullPaths.Contains(System.IO.Path.GetFullPath(info.resolvedPath))) continue;
+                    if (result.Any(x => x.Item1 == info.name)) continue;
+                    result.Add((info.name, new Path(info.resolvedPath)));
+                }
+            }
 
-            return result;
+            return result.ToArray();
         }
 
         private static async Task<(string, PackageJson)> try_read_unlocked_package(string name, Path path)
