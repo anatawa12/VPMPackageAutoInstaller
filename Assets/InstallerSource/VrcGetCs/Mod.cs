@@ -281,7 +281,10 @@ namespace Anatawa12.VrcGet
             }
             await write_repo(localPath, local_cache);
 
-            add_user_repo(new UserRepoSetting(localPath, repo_name, url, repo_id));
+            var repo_setting = new UserRepoSetting(localPath, repo_name, url, repo_id);
+            repo_setting.headers = headers ?? new Dictionary<string, string>();
+
+            add_user_repo(repo_setting);
         }
 
         #region VPAI
@@ -319,7 +322,9 @@ namespace Anatawa12.VrcGet
                 var localCache = repo_cache.get_repo(localPath);
                 Debug.Assert(localCache != null, nameof(localCache) + " != null");
                 await write_repo(localPath, localCache);
-                add_user_repo(new UserRepoSetting(localPath, localCache.name(), localCache.url(), localCache.id()));                
+                var repo_setting = new UserRepoSetting(localPath, localCache.name(), localCache.url(), localCache.id());
+                repo_setting.headers = localCache.headers();
+                add_user_repo(repo_setting);
             }
         }
 
