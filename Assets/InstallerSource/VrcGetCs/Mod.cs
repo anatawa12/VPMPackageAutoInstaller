@@ -693,7 +693,15 @@ namespace Anatawa12.VrcGet
         private static async Task<(string, PackageJson)> try_read_unlocked_package(string name, Path path)
         {
             var packageJsonPath = path.join("package.json");
-            var parsed = await load_json_or_else(packageJsonPath, x => new PackageJson(x), () => null);
+            PackageJson parsed;
+            try
+            {
+                parsed = await load_json_or_else(packageJsonPath, x => new PackageJson(x), () => null);
+            }
+            catch
+            {
+                parsed = null;
+            }
             return (name, parsed);
         }
 
