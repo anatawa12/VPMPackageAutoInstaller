@@ -227,6 +227,17 @@ namespace Anatawa12.VpmPackageAutoInstaller
                 return false;
             }
 
+            // VPAI: VPAI cannot choose versions in detail, so conflicts are errors. Users can use VCC or ALCOM for them.
+            if (request.conflicts().Count != 0)
+            {
+                var message = "Installing package failed due to conflicts:\n" + string.Join("\n",
+                    request.conflicts().SelectMany(x => x.Value.Select(source => $"{x.Key} conflicts with {source}")));
+                if (!IsNoPrompt())
+                    EditorUtility.DisplayDialog("ERROR!", message, "OK");
+                Debug.LogError(message);
+                return false;
+            }
+
             if (request.unity_conflicts().Length != 0)
             {
                 var confirmMessage = new StringBuilder("The following packages are incompatible with current unity!\n");
