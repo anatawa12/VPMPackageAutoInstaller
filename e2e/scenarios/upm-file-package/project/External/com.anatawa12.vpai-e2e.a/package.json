@@ -1,0 +1,7 @@
+{
+  "name": "com.anatawa12.vpai-e2e.a",
+  "displayName": "VPAI E2E a (file: in manifest.json)",
+  "version": "1.0.0",
+  "description": "package added with file: in Packages/manifest.json",
+  "vpmDependencies": {}
+}

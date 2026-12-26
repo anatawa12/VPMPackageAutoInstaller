@@ -1,0 +1,95 @@
+# scenario: dependency-conflict
+# unity: 2022.3.22f1
+
+## dialogs
+--- dialog 1: answered ok ---
+title: ERROR!
+buttons: [OK]
+message:
+| Installing package failed due to conflicts:
+| com.anatawa12.vpai-e2e.conflict-dep conflicts with com.anatawa12.vpai-e2e.conflict-user
+
+## Packages/vpm-manifest.json
+{
+  "dependencies": {
+    "com.anatawa12.vpai-e2e.conflict-user": {
+      "version": "1.0.0"
+    }
+  },
+  "locked": {
+    "com.anatawa12.vpai-e2e.conflict-dep": {
+      "dependencies": {},
+      "version": "1.0.0"
+    },
+    "com.anatawa12.vpai-e2e.conflict-user": {
+      "dependencies": {
+        "com.anatawa12.vpai-e2e.conflict-dep": "~1.0.0"
+      },
+      "version": "1.0.0"
+    }
+  }
+}
+
+## Packages/manifest.json
+{
+  "dependencies": {
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.androidjni": "1.0.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.assetbundle": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.cloth": "1.0.0",
+    "com.unity.modules.director": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.modules.terrainphysics": "1.0.0",
+    "com.unity.modules.tilemap": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.umbra": "1.0.0",
+    "com.unity.modules.unityanalytics": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.unitywebrequestassetbundle": "1.0.0",
+    "com.unity.modules.unitywebrequestaudio": "1.0.0",
+    "com.unity.modules.unitywebrequesttexture": "1.0.0",
+    "com.unity.modules.unitywebrequestwww": "1.0.0",
+    "com.unity.modules.vehicles": "1.0.0",
+    "com.unity.modules.video": "1.0.0",
+    "com.unity.modules.vr": "1.0.0",
+    "com.unity.modules.wind": "1.0.0",
+    "com.unity.modules.xr": "1.0.0"
+  }
+}
+
+## packages in Packages/
+com.anatawa12.vpai-e2e.conflict-dep@1.0.0
+com.anatawa12.vpai-e2e.conflict-user@1.0.0
+
+## fixture package files
+com.anatawa12.vpai-e2e.conflict-dep/
+  package.json  223 bytes  sha256:19b03d00bf7f9efb
+  package.json.meta  (generated meta, not hashed)
+com.anatawa12.vpai-e2e.conflict-user/
+  package.json  274 bytes  sha256:47dfc5a7b5a9dd6a
+  package.json.meta  (generated meta, not hashed)
+
+## installer files
+Assets/com.anatawa12.vpm-package-auto-installer: removed
+Assets/com.anatawa12.vpm-package-auto-installer.meta: removed
+
+## VCC settings.json
+(missing)
+
+## log (matching logPatterns)
+Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:Execute ()
+Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:OnCompleted (object)
+Anatawa12.VpmPackageAutoInstaller.SynchronizationContextImpl:Execute ()
+Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoAutoInstall>d__3:MoveNext ()
+Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoInstallImpl>d__9:MoveNext ()
+Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller:DoInstall ()

@@ -70,12 +70,6 @@ com.anatawa12.vpai-e2e.native-removed@1.1.0
 com.anatawa12.vpai-e2e.native-removed/
   CHANGELOG.txt  6 bytes  sha256:1575e1af4a95f12f
   CHANGELOG.txt.meta  (generated meta, not hashed)
-  Plugins/
-    x86_64/
-      vpai_e2e_native.dll  3072 bytes  sha256:26664811985612d1
-      vpai_e2e_native.dll.meta  951 bytes  sha256:f8c36ed3cca6591e
-    x86_64.meta  (generated meta, not hashed)
-  Plugins.meta  (generated meta, not hashed)
   package.json  227 bytes  sha256:78949557d5aec5f1
   package.json.meta  (generated meta, not hashed)
 
@@ -102,4 +96,3 @@ Anatawa12.VpmPackageAutoInstaller.SynchronizationContextImpl:Execute ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoAutoInstall>d__3:MoveNext ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoInstallImpl>d__9:MoveNext ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller:DoInstall ()
-error CS2001: Source file '<PROJECT>/Packages/com.anatawa12.vpai-e2e.native-removed/Editor/NativeLoader.cs' could not be found.

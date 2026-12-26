@@ -72,12 +72,6 @@ com.anatawa12.vpai-e2e.native-removed@1.1.0
 com.anatawa12.vpai-e2e.native-removed/
   CHANGELOG.txt  6 bytes  sha256:1575e1af4a95f12f
   CHANGELOG.txt.meta  (generated meta, not hashed)
-  Plugins/
-    x86_64/
-      vpai_e2e_native.dll  3072 bytes  sha256:26664811985612d1
-      vpai_e2e_native.dll.meta  59 bytes  sha256:5e5cb5827dbf212c
-    x86_64.meta  (generated meta, not hashed)
-  Plugins.meta  (generated meta, not hashed)
   package.json  227 bytes  sha256:78949557d5aec5f1
   package.json.meta  (generated meta, not hashed)
 

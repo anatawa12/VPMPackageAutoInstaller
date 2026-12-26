@@ -327,8 +327,30 @@ namespace Anatawa12.VrcGet
                         //log::debug!("processing package {name}: dependency {dependency} version {range}");
 
                         if (context.should_add_package(dependency, range)) {
-                            var found = env.find_package_by_name(dependency, PackageSelector.range_for(unity_version, range))
-                                        ?? env.find_package_by_name(dependency, PackageSelector.range_for(null, range));
+                            PackageInfo? find(UnityVersion unity, PrereleaseAcceptance allow_pre) =>
+                                env.find_package_by_name(dependency, PackageSelector.range_for(unity, range, allow_pre));
+
+                            PackageInfo? found;
+                            if (allow_prerelease) {
+                                // prerelease is allowed, so we find the best match
+                                found = find(unity_version, PrereleaseAcceptance.Allow)
+                                        ?? find(null, PrereleaseAcceptance.Allow);
+                            } else if (x.version().IsPreRelease) {
+                                // if the package is prerelease, allow prerelease, but prefer stable
+                                found = find(unity_version, PrereleaseAcceptance.Deny)
+                                        ?? find(unity_version, PrereleaseAcceptance.Minimum)
+                                        ?? find(unity_version, PrereleaseAcceptance.Allow)
+                                        ?? find(null, PrereleaseAcceptance.Deny)
+                                        ?? find(null, PrereleaseAcceptance.Minimum)
+                                        ?? find(null, PrereleaseAcceptance.Allow);
+                            } else {
+                                // if the package is stable, prefer stable, and allow minimum
+                                found = find(unity_version, PrereleaseAcceptance.Deny)
+                                        ?? find(unity_version, PrereleaseAcceptance.Minimum)
+                                        ?? find(null, PrereleaseAcceptance.Deny)
+                                        ?? find(null, PrereleaseAcceptance.Minimum);
+                            }
+
                             if (found == null)
                                 throw new VrcGetException($"dependency not found: {dependency}");
 

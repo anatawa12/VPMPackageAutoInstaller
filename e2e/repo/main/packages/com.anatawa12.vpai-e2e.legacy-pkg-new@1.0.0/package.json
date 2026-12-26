@@ -1,0 +1,9 @@
+{
+  "name": "com.anatawa12.vpai-e2e.legacy-pkg-new",
+  "displayName": "VPAI E2E legacy-pkg-new 1.0.0",
+  "version": "1.0.0",
+  "unity": "2019.4",
+  "description": "fixture package for VPAI E2E tests, replaces legacy-pkg-old",
+  "vpmDependencies": {},
+  "legacyPackages": ["com.anatawa12.vpai-e2e.legacy-pkg-old"]
+}
