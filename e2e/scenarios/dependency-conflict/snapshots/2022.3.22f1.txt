@@ -87,9 +87,4 @@ Assets/com.anatawa12.vpm-package-auto-installer.meta: removed
 (missing)
 
 ## log (matching logPatterns)
-Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:Execute ()
-Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:OnCompleted (object)
-Anatawa12.VpmPackageAutoInstaller.SynchronizationContextImpl:Execute ()
-Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoAutoInstall>d__3:MoveNext ()
 Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoInstallImpl>d__9:MoveNext ()
-Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller:DoInstall ()
