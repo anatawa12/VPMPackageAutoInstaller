@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using static Anatawa12.VrcGet.CsUtils;
+using SystemPath = System.IO.Path;
 
 namespace Anatawa12.VrcGet
 {
@@ -68,7 +69,34 @@ namespace Anatawa12.VrcGet
 
             // extract zip file
             using (var archive = new ZipArchive(zip_file, ZipArchiveMode.Read, false))
-                archive.ExtractToDirectory(dest_folder.AsString);
+            {
+                var dest = SystemPath.GetFullPath(dest_folder.AsString);
+                Fs.CreateDirectory(dest);
+                var dest_prefix = dest.EndsWith(SystemPath.DirectorySeparatorChar.ToString()) ? dest : dest + SystemPath.DirectorySeparatorChar;
+                foreach (var entry in archive.Entries)
+                {
+                    var path = SystemPath.GetFullPath(SystemPath.Combine(dest, fix_path_separator(entry.FullName)));
+                    if (!path.StartsWith(dest_prefix, StringComparison.Ordinal))
+                        throw new IOException($"Extracting zip entry {entry.FullName} would have resulted in a file outside the specified destination directory.");
+
+                    if (SystemPath.GetFileName(path).Length == 0)
+                    {
+                        Fs.CreateDirectory(path);
+                    }
+                    else
+                    {
+                        Fs.CreateDirectory(SystemPath.GetDirectoryName(path));
+                        Fs.ExtractToFile(entry, path, false);
+                    }
+                }
+            }
+        }
+
+        static string fix_path_separator(string p)
+        {
+            // On windows Path struct accepts both '/' and '\\' as separator so we don't need to convert separator
+            if (SystemPath.DirectorySeparatorChar == '\\') return p;
+            return p.Replace('\\', '/');
         }
 
         /// Try to load from the zip file
@@ -95,10 +123,10 @@ namespace Anatawa12.VrcGet
             FileStream cache_file = null;
             try
             {
-                cache_file = File.OpenRead(zip_path.AsString);
-                using (var sha_file = File.OpenRead(sha_path.AsString))
+                cache_file = Fs.OpenRead(zip_path.AsString);
+                using (var sha_file = Fs.OpenRead(sha_path.AsString))
                 {
-                    var buf = new byte[256 / 8];
+                    var buf = new byte[256 / 4];
                     await sha_file.ReadExactAsync(buf);
                     var hex = parse_hex_256_bytes(buf);
 
@@ -145,7 +173,7 @@ namespace Anatawa12.VrcGet
                 for (var i = 0; i < bytes.Length; i++)
                 {
                     var upper = ParseChar(hex[i * 2 + 0]);
-                    var lower = ParseChar(hex[i * 2 + 0]);
+                    var lower = ParseChar(hex[i * 2 + 1]);
                     if (upper == 255 || lower == 255) return null;
                     bytes[i] = (byte)(upper << 4 | lower);
                 }
@@ -166,7 +194,7 @@ namespace Anatawa12.VrcGet
                 for (var i = 0; i < bytes.Length; i++)
                 {
                     var upper = ParseChar(hex[i * 2 + 0]);
-                    var lower = ParseChar(hex[i * 2 + 0]);
+                    var lower = ParseChar(hex[i * 2 + 1]);
                     if (upper == 255 || lower == 255) return null;
                     bytes[i] = (byte)(upper << 4 | lower);
                 }
@@ -202,7 +230,7 @@ namespace Anatawa12.VrcGet
 
             try
             {
-                cache_file = File.Open(zip_path.AsString, FileMode.OpenOrCreate, FileAccess.ReadWrite);
+                cache_file = Fs.Open(zip_path.AsString, FileMode.Create, FileAccess.ReadWrite);
                 cache_file.Position = 0;
 
                 var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -228,9 +256,9 @@ namespace Anatawa12.VrcGet
 
                 return result = cache_file;
             }
-            catch
+            catch (Exception e)
             {
-                return null;
+                throw new IOException($"Error downloading {url}: {e.Message}", e);
             }
             finally
             {
@@ -277,7 +305,7 @@ namespace Anatawa12.VrcGet
             void Inner(string sourceDir, string destinationDir)
             {
                 // Get information about the source directory
-                var dir = new DirectoryInfo(sourceDir);
+                var dir = Fs.GetDirectoryInfo(sourceDir);
 
                 // Check if the source directory exists
                 if (!dir.Exists)
@@ -287,13 +315,13 @@ namespace Anatawa12.VrcGet
                 DirectoryInfo[] dirs = dir.GetDirectories();
 
                 // Create the destination directory
-                Directory.CreateDirectory(destinationDir);
+                Fs.CreateDirectory(destinationDir);
 
                 // Get the files in the source directory and copy to the destination directory
                 foreach (FileInfo file in dir.GetFiles())
                 {
                     string targetFilePath = System.IO.Path.Combine(destinationDir, file.Name);
-                    file.CopyTo(targetFilePath);
+                    Fs.CopyFile(file.FullName, targetFilePath);
                 }
 
                 // If recursive and copying subdirectories, recursively call this method

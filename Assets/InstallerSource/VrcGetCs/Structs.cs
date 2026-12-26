@@ -179,7 +179,7 @@ namespace Anatawa12.VrcGet
             name = json.Get("name", JsonType.String, true);
             url = json.Get("url", JsonType.String, true);
             id = json.Get("id", JsonType.String, true);
-            headers = JsonUtils.ToDictionary(json.Get("versions", JsonType.Obj, true), x => (string)x);
+            headers = JsonUtils.ToDictionary(json.Get("headers", JsonType.Obj, true), x => (string)x);
         }
 
         public JsonObj ToJson()
@@ -189,6 +189,7 @@ namespace Anatawa12.VrcGet
             if (name != null) result.Add("name", name);
             if (url != null) result.Add("url", url);
             if (id != null) result.Add("id", id);
+            if (headers.Count != 0) result.Add("headers", headers.ToJson(x => x));
             return result;
         }
     }
@@ -329,8 +330,11 @@ namespace Anatawa12.VrcGet
                 this.name = json.Get("name", JsonType.String, true);
                 this.url = json.Get("url", JsonType.String, true);
                 this.id = json.Get("id", JsonType.String, true);
-                this.packages = JsonUtils.ToDictionary(json.Get("packages", JsonType.Obj, true),
-                    x => new PackageVersions((JsonObj)x));
+                this.packages = new Dictionary<string, PackageVersions>();
+                var packages = json.Get("packages", JsonType.Obj, true);
+                if (packages != null)
+                    foreach (var (name, versions) in packages)
+                        this.packages[name] = new PackageVersions(name, (JsonObj)versions);
             }
         }
     }
@@ -344,14 +348,21 @@ namespace Anatawa12.VrcGet
             versions = new Dictionary<string, PackageJson>();
         }
 
-        public PackageVersions(JsonObj json) : this()
+        public PackageVersions(string name, JsonObj json) : this()
         {
             var obj = json.Get("versions", JsonType.Obj, true);
             if (obj != null)
             {
                 foreach (var (version, packageJson) in obj)
                 {
-                    versions[version] = new PackageJson((JsonObj) packageJson);
+                    try
+                    {
+                        versions[version] = new PackageJson((JsonObj) packageJson);
+                    }
+                    catch (Exception e)
+                    {
+                        UnityEngine.Debug.LogWarning($"Error deserializing package manifest for {name}@{version}: {e}");
+                    }
                 }
             }
         }

@@ -1,0 +1,7 @@
+{
+  "name": "com.anatawa12.vpai-e2e.user-bad",
+  "displayName": "VPAI E2E user-bad",
+  "version": "1.0.0",
+  "description": "user package whose vpmDependencies cannot be parsed by VPAI",
+  "vpmDependencies": { "com.anatawa12.vpai-e2e.a": "not a range" }
+}

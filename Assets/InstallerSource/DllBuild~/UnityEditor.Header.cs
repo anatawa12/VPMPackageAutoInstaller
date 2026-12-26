@@ -17,6 +17,7 @@ namespace UnityEditor
         public class PackageInfo
         {
             public string name => throw null;
+            public string resolvedPath => throw null;
         }
     }
 

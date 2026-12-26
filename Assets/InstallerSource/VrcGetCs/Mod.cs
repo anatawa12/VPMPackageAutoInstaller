@@ -131,11 +131,24 @@ namespace Anatawa12.VrcGet
             self.user_packages.Clear();
             foreach (var x in self.get_user_package_folders())
             {
-                var package_json = await load_json_or_else(x.join("package.json"), y => new PackageJson(y),
-                    () => null);
+                PackageJson package_json;
+                try
+                {
+                    package_json = await load_json_or_else(x.join("package.json"), y => new PackageJson(y),
+                        () => null);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"Failed to load package.json in {x}: {e}");
+                    continue;
+                }
                 if (package_json != null)
                 {
                     self.user_packages.Add((x, package_json));
+                }
+                else
+                {
+                    Debug.LogWarning($"package.json not found in {x}");
                 }
             }
         }
@@ -269,7 +282,7 @@ namespace Anatawa12.VrcGet
             var repo_name = name ?? remote_repo.name();
             var repo_id = remote_repo.id();
 
-            if (get_user_repos().Any(x => x.id == repo_id))
+            if (repo_id != null && get_user_repos().Any(x => x.id == repo_id))
                 throw new VrcGetException("Already Added");
 
             var local_cache = new LocalCachedRepository(remote_repo, headers ?? new Dictionary<string, string>());
@@ -281,7 +294,10 @@ namespace Anatawa12.VrcGet
             }
             await write_repo(localPath, local_cache);
 
-            add_user_repo(new UserRepoSetting(localPath, repo_name, url, repo_id));
+            var repo_setting = new UserRepoSetting(localPath, repo_name, url, repo_id);
+            repo_setting.headers = headers ?? new Dictionary<string, string>();
+
+            add_user_repo(repo_setting);
         }
 
         #region VPAI
@@ -297,6 +313,11 @@ namespace Anatawa12.VrcGet
             Debug.Assert(response != null, nameof(response) + " != null");
             var (remote_repo, etag) = response.Value;
 
+            var repo_id = remote_repo.id();
+            if (repo_id != null && (get_user_repos().Any(x => x.id == repo_id)
+                                    || PendingRepositories.Any(x => repo_cache.get_repo(x.path)?.id() == repo_id)))
+                return; // allow already added
+
             var localCache = new LocalCachedRepository(remote_repo, headers ?? new Dictionary<string, string>());
             // set etag
             if (etag != null) {
@@ -306,20 +327,22 @@ namespace Anatawa12.VrcGet
             }
             var localPath = get_repos_dir().join($"{Guid.NewGuid()}.json");
             repo_cache.AddRepository(localPath, localCache);
-            PendingRepositories.Add((localPath, remote_repo.url()));
+            PendingRepositories.Add((localPath, url));
         }
 
         public async Task SavePendingRepositories()
         {
             for (var i = PendingRepositories.Count - 1; i >= 0; i--)
             {
-                var (localPath, _) = PendingRepositories[i];
+                var (localPath, url) = PendingRepositories[i];
                 PendingRepositories.RemoveAt(i);
 
                 var localCache = repo_cache.get_repo(localPath);
                 Debug.Assert(localCache != null, nameof(localCache) + " != null");
                 await write_repo(localPath, localCache);
-                add_user_repo(new UserRepoSetting(localPath, localCache.name(), localCache.url(), localCache.id()));                
+                var repo_setting = new UserRepoSetting(localPath, localCache.name(), url, localCache.id());
+                repo_setting.headers = localCache.headers();
+                add_user_repo(repo_setting);
             }
         }
 
@@ -538,7 +561,7 @@ namespace Anatawa12.VrcGet
             if (!settings_changed) return;
 
             await create_dir_all(global_dir);
-            await WriteAllText(global_dir.join("settings.json"), JsonWriter.Write(settings));
+            await write_atomic(global_dir.join("settings.json"), JsonWriter.Write(settings));
             settings_changed = false;
         }
     }
@@ -600,7 +623,7 @@ namespace Anatawa12.VrcGet
         public async Task SaveTo(Path file)
         {
             if (!_changed) return;
-            await WriteAllText(file, JsonWriter.Write(_body));
+            await write_atomic(file, JsonWriter.Write(_body));
             _changed = false;
         }
 
@@ -638,9 +661,9 @@ namespace Anatawa12.VrcGet
             var unlockedPackages = new List<(string, PackageJson)>();
 
             var packages = unityFound.join("Packages");
-            foreach (var dir in await GetListOfPackages(packages))
+            foreach (var (dir, path) in await GetListOfPackages(packages))
             {
-                var read = await try_read_unlocked_package(dir, packages.join(dir));
+                var read = await try_read_unlocked_package(dir, path);
                 var is_installed = false;
                 if (read.Item2 is PackageJson parsed)
                 {
@@ -659,9 +682,14 @@ namespace Anatawa12.VrcGet
             return new UnityProject(unityFound, vpmManifest, unlockedPackages, installed_packages, unity_version);
         }
 
-        // VPAI: use UnityEditor API to get list of packages
-        public static async Task<string[]> GetListOfPackages(Path packages)
+        // VPAI: packages added with file: in manifest.json are not in Packages but Unity remaps Packages/<name> to them,
+        // so we also use UnityEditor API to list them with their actual folders.
+        public static async Task<(string dirName, Path path)[]> GetListOfPackages(Path packages)
         {
+            var dirs = await Task.Run(() => Fs.GetDirectories(packages.AsString));
+            var result = dirs.Select(x => System.IO.Path.GetFileName(x)).Select(x => (x, packages.join(x))).ToList();
+            var dirFullPaths = new HashSet<string>(dirs.Select(System.IO.Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
+
             var packageInfos = typeof(UnityEditor.PackageManager.PackageInfo);
             var bindingFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public |
                                System.Reflection.BindingFlags.NonPublic;
@@ -670,20 +698,32 @@ namespace Anatawa12.VrcGet
             if (getAll == null)
                 getAll = packageInfos.GetMethod("GetAllRegisteredPackages", bindingFlags);
 
-            string[] result;
             if (getAll != null)
-                result = ((UnityEditor.PackageManager.PackageInfo[])getAll.Invoke(null, null)).Select(x => x.name)
-                    .ToArray();
-            else
-                result = await Task.Run(() => Directory.GetDirectories(packages.AsString));
+            {
+                foreach (var info in (UnityEditor.PackageManager.PackageInfo[])getAll.Invoke(null, null))
+                {
+                    if (string.IsNullOrEmpty(info.resolvedPath)) continue;
+                    if (dirFullPaths.Contains(System.IO.Path.GetFullPath(info.resolvedPath))) continue;
+                    if (result.Any(x => x.Item1 == info.name)) continue;
+                    result.Add((info.name, new Path(info.resolvedPath)));
+                }
+            }
 
-            return result;
+            return result.ToArray();
         }
 
         private static async Task<(string, PackageJson)> try_read_unlocked_package(string name, Path path)
         {
             var packageJsonPath = path.join("package.json");
-            var parsed = await load_json_or_else(packageJsonPath, x => new PackageJson(x), () => null);
+            PackageJson parsed;
+            try
+            {
+                parsed = await load_json_or_else(packageJsonPath, x => new PackageJson(x), () => null);
+            }
+            catch
+            {
+                parsed = null;
+            }
             return (name, parsed);
         }
 
@@ -860,23 +900,35 @@ namespace Anatawa12.VrcGet
             guid.Length == 32 &&
             guid.All(x => ('0' <= x && x <= '9') || ('a' <= x && x <= 'f') || ('A' <= x && x <= 'F'));
 
+        // removing folders other than Assets and Packages are not allowed.
+        bool valid_path(string relative)
+        {
+            var components = relative.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (components.Length == 0 || (components[0] != "Assets" && components[0] != "Packages")) return false;
+            return components.All(x => x != "." && x != "..");
+        }
+
         var futures = assets.Select(async tuple =>
         {
             var (_, guid, is_file) = tuple;
             // some packages uses '/' as path separator.
-            var path = new Path(tuple.Item1.Replace('\\', '/'));
+            var relative = tuple.Item1.Replace('\\', '/');
+            var path = new Path(relative);
             // for security, deny absolute path.
             if (path.has_root())
             {
                 return LegacyInfo.NotFound;
             }
 
-            path = this.project_dir.join(path);
-            var (file_exists, dir_exists) = await Task.Run(() => (File.Exists(path.AsString), Directory.Exists(path.AsString))); // VPAI: C# impl
-            if (file_exists && is_file)
-                return LegacyInfo.FoundFile(path);
-            if (dir_exists && !is_file)
-                return LegacyInfo.FoundFolder(path);
+            if (valid_path(relative))
+            {
+                path = this.project_dir.join(path);
+                var (file_exists, dir_exists) = await Task.Run(() => (Fs.FileExists(path.AsString), Fs.DirectoryExists(path.AsString))); // VPAI: C# impl
+                if (file_exists && is_file)
+                    return LegacyInfo.FoundFile(path);
+                if (dir_exists && !is_file)
+                    return LegacyInfo.FoundFolder(path);
+            }
 
             if (!is_guid(guid))
                 return LegacyInfo.NotFound;
@@ -921,8 +973,9 @@ namespace Anatawa12.VrcGet
             {
                 var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
                 if (string.IsNullOrEmpty(path)) continue;
+                if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;
 
-                var is_file_actual = File.Exists(path);
+                var is_file_actual = Fs.FileExists(path);
                 if (is_file_actual != is_file) continue;
 
                 if (is_file) {
@@ -940,23 +993,16 @@ namespace Anatawa12.VrcGet
             Environment env,
             AddPackageRequest request
         ) {
-            // first, add to dependencies
-            foreach (var (name, dep) in request.dependencies()) {
-                this.manifest.add_dependency(name, dep);
-            }
-
-            // then, do install packages
-            await this.do_add_packages_to_locked(env, request.locked());
+            await this.do_add_packages_to_locked(env, request.locked(), request.dependencies(),
+                request.legacy_packages());
 
             //VPAI: skip project_dir since this runs under unity project
             //var project_dir = this.project_dir;
 
-            // finally, try to remove legacy assets
-            manifest.remove_packages(request.legacy_packages());
+            // remove legacy assets
             await Task.WhenAll(
                 request.legacy_files().Select(remove_file)
                     .Concat(request.legacy_folders().Select(remove_folder))
-                    .Concat(request.legacy_packages().Select(remove_package))
             );
 
             async Task remove_meta_file(Path base_path) {
@@ -996,28 +1042,210 @@ namespace Anatawa12.VrcGet
                 }
                 await remove_meta_file(path);
             }
-            
-            async Task remove_package(string name) {
-                var folder = project_dir.join("Packages").joined(name);
-                try
-                {
-                    await remove_dir_all(folder);
-                }
-                catch (IOException e)
-                {
-                    Debug.LogError($"removing legacy package at {name}: {e}");
-                }
-            }
         }
 
-        private async Task do_add_packages_to_locked(Environment env, IReadOnlyList<PackageInfo> packages)
+        /*
+        - Extract new packages to temp directory
+        - Actually install packages
+          - Move old packages to temp directory (remove packages)
+          - Move new packages to Package directory (add packages)
+          - Apply changes to manifest
+        - Cleanup temp directory as possible (errors ignored)
+         */
+        private async Task do_add_packages_to_locked(Environment env, IReadOnlyList<PackageInfo> packages,
+            IEnumerable<(string name, VpmDependency dep)> dependencies, IReadOnlyList<string> remove_names)
         {
-            foreach (var pkg in packages)
-                manifest.add_locked(pkg.name(), new VpmLockedDependency(pkg.version(), pkg.vpm_dependencies()));
+            var temp_dir_base = project_dir.join(PKG_TEMP_DIR).joined(Guid.NewGuid().ToString());
+            var context = new InstallPackageContext(project_dir.join("Packages"), temp_dir_base);
 
-            var packages_folder = project_dir.join("Packages");
+            // Before all, prepare temp dir
+            await create_dir_all(context.remove_temp_dir);
+            await create_dir_all(context.install_temp_dir);
 
-            await Task.WhenAll(packages.Select(x => env.add_package(x, packages_folder)));
+            try
+            {
+                // Firstly, extract packages
+                await Task.WhenAll(packages.Select(async x =>
+                {
+                    if (!valid_package_name(x.name()))
+                        throw new IOException("Insecure package name");
+                    await env.add_package(x, context.install_temp_dir);
+                }));
+
+                // Then, update packages directory
+                await context.move_uninstall_packages(packages.Select(x => x.name()).Concat(remove_names));
+                await context.move_install_packages(packages.Select(x => x.name()));
+
+                // apply changes to manifest
+                foreach (var pkg in packages)
+                    manifest.add_locked(pkg.name(), new VpmLockedDependency(pkg.version(), pkg.vpm_dependencies()));
+                foreach (var (name, dep) in dependencies)
+                    manifest.add_dependency(name, dep);
+                manifest.remove_packages(remove_names);
+                await save();
+            }
+            catch (Exception e)
+            {
+                // When error occurs in installation process, we try rolling back package changes.
+                // Since project manifest file change is the last operation of the project change,
+                // we don't need to rollback manifest changes.
+                try
+                {
+                    await context.rollback_changes();
+                }
+                catch (Exception rollback_error)
+                {
+                    // Rolling back packages failed. this is very unlikely but this state is very
+                    // fatal and project is in completely broken state so we provide much information
+                    // as possible though error mesasge.
+                    // If user is familiar with vrc-get internals, user might recover packages
+                    // from temp directory so we don't clean temp directory.
+                    throw new IOException(
+                        $"Error rolling back packages: {rollback_error}\n" +
+                        $"original error:{e}\n" +
+                        $"falsy installed packages: {string.Join(", ", context.installed)}\n" +
+                        $"falsy removed packages: {string.Join(", ", context.removed)}", e);
+                }
+
+                // cleanup temp directory when rollback successfully finished
+                await context.cleanup_temp_dir(project_dir);
+                throw;
+            }
+
+            // installation process finished successfully
+
+            // cleanup
+            await context.cleanup_temp_dir(project_dir);
+        }
+
+        private static bool valid_package_name(string name) =>
+            name.Length != 0 && name.IndexOfAny(new[] { '/', '\\' }) == -1 && name != "." && name != ".." &&
+            !System.IO.Path.IsPathRooted(name);
+
+        private const string TEMP_DIR = "Temp";
+        private const string PKG_TEMP_DIR = "Temp/vrc-get";
+
+        /// The context that holds information to restore changes to packages directory when recoverable error occurs
+        private class InstallPackageContext
+        {
+            public readonly HashSet<string> removed = new HashSet<string>();
+            public readonly HashSet<string> installed = new HashSet<string>();
+
+            private readonly Path packages_dir;
+            public readonly Path remove_temp_dir;
+            public readonly Path install_temp_dir;
+
+            public InstallPackageContext(Path packages_dir, Path temp_dir_base)
+            {
+                this.packages_dir = packages_dir;
+                remove_temp_dir = temp_dir_base.join("remove");
+                install_temp_dir = temp_dir_base.join("install");
+            }
+
+            public async Task move_uninstall_packages(IEnumerable<string> packages)
+            {
+                // it's expected to cheap to rename (link) packages to temp dir,
+                // so we do it sequentially for simplicity
+                foreach (var package in packages)
+                {
+                    if (removed.Contains(package)) continue;
+
+                    var package_dir = packages_dir.join(package);
+                    var copied_dir = remove_temp_dir.join(package);
+
+                    if (!await Task.Run(() => Fs.DirectoryExists(package_dir.AsString)))
+                    {
+                        // the package does not exist, ignore this
+                        continue;
+                    }
+
+                    await rename(package_dir, copied_dir);
+                    removed.Add(package);
+                }
+            }
+
+            public async Task move_install_packages(IEnumerable<string> packages)
+            {
+                foreach (var package in packages)
+                {
+                    await rename(install_temp_dir.join(package), packages_dir.join(package));
+                    installed.Add(package);
+                }
+            }
+
+            public async Task rollback_changes()
+            {
+                foreach (var package in installed.ToList())
+                {
+                    await rename(packages_dir.join(package), install_temp_dir.join(package));
+                    installed.Remove(package);
+                }
+
+                foreach (var package in removed.ToList())
+                {
+                    await rename(remove_temp_dir.join(package), packages_dir.join(package));
+                    removed.Remove(package);
+                }
+            }
+
+            public async Task cleanup_temp_dir(Path project_dir)
+            {
+                // On Windows, AssetDatabase.Refresh might hang if old package folders are left in the
+                // temp directory, so we move the contents out of them and remove the folders.
+                await Task.Run(() =>
+                {
+                    var moved_dir = project_dir.join(PKG_TEMP_DIR).joined(Guid.NewGuid().ToString());
+                    foreach (var dir in new[] { remove_temp_dir, install_temp_dir })
+                    {
+                        var moved_dir_for = moved_dir.join(System.IO.Path.GetFileName(dir.AsString));
+                        foreach (var package in read_dir_names(dir, true))
+                        {
+                            var package_dir = dir.join(package);
+                            var moved_package_dir = moved_dir_for.join(package);
+                            try { Fs.CreateDirectory(moved_package_dir.AsString); } catch { /* ignored */ }
+                            foreach (var name in read_dir_names(package_dir, false))
+                            {
+                                var from = package_dir.join(name).AsString;
+                                var moved = moved_package_dir.join(name).AsString;
+                                try
+                                {
+                                    if (Fs.DirectoryExists(from)) Fs.MoveDirectory(from, moved);
+                                    else Fs.MoveFile(from, moved);
+                                }
+                                catch { /* ignored */ }
+                            }
+                            try { Fs.DeleteDirectory(package_dir.AsString, false); } catch { /* ignored */ }
+                        }
+                    }
+                });
+
+                // we ignore errors since some file might be locked by unity.
+                try { await remove_dir_all(project_dir.join(PKG_TEMP_DIR)); } catch { /* ignored */ }
+                // remove temp dir also if it's empty
+                try { await Task.Run(() => Fs.DeleteDirectory(project_dir.join(TEMP_DIR).AsString, false)); } catch { /* ignored */ }
+
+                // we collect names before renaming entries since renaming while reading the directory might skip some.
+                // `dirs_only` skips linked package folders so that we never move the contents of their targets.
+                string[] read_dir_names(Path dir, bool dirs_only)
+                {
+                    try
+                    {
+                        if (!dirs_only)
+                            return Fs.GetFileSystemEntries(dir.AsString).Select(System.IO.Path.GetFileName).ToArray();
+                        return Fs.GetDirectoryInfo(dir.AsString).GetDirectories()
+                            .Where(x => (x.Attributes & FileAttributes.ReparsePoint) == 0)
+                            .Select(x => x.Name)
+                            .ToArray();
+                    }
+                    catch
+                    {
+                        return Array.Empty<string>();
+                    }
+                }
+            }
+
+            private static Task rename(Path from, Path to) =>
+                Task.Run(() => Fs.MoveDirectory(from.AsString, to.AsString));
         }
 
         // no remove: VPAI only does adding package
@@ -1072,8 +1300,8 @@ namespace Anatawa12.VrcGet
             new PackageSelector(unityVersion,
                 include_prerelease ? (VersionSelector)(_ => true) : version => !version.IsPreRelease);
 
-        public static PackageSelector range_for([CanBeNull] UnityVersion unityVersion, VersionRange range) =>
-            new PackageSelector(unityVersion, range.matches);
+        public static PackageSelector range_for([CanBeNull] UnityVersion unityVersion, VersionRange range, PrereleaseAcceptance allow_prerelease) =>
+            new PackageSelector(unityVersion, version => range.match_pre(version, allow_prerelease));
 
         public static PackageSelector ranges_for(UnityVersion unityVersion, VersionRange[] ranges) =>
             new PackageSelector(unityVersion, version => ranges.All(range => range.matches(version)));
@@ -1098,6 +1326,15 @@ namespace Anatawa12.VrcGet
                     return unity.major() == 2019;
                 case "com.vrchat.core.vpm-resolver" when is_resolver_for_2019(package.version()):
                     return unity.major() == 2019;
+                case "com.vrchat.avatars" when package.unity() != null:
+                case "com.vrchat.worlds" when package.unity() != null:
+                case "com.vrchat.base" when package.unity() != null:
+                {
+                    // For VRCSDK, we enforce matching unity minor version.
+                    // This is NOT part of VPM specification, but prevents incorrectly installing VRCSDK for 2022 in Unity 6000 series
+                    var target_unity = package.unity();
+                    return target_unity.major == unity.major() && target_unity.minor == unity.minor();
+                }
                 default:
                     if (package.unity() is PartialUnityVersion min_unity)
                         return unity >= new UnityVersion(min_unity.major, min_unity.minor, 0, ReleaseType.Alpha, 0);
@@ -1124,7 +1361,7 @@ namespace Anatawa12.VrcGet
         {
             try
             {
-                return Task.FromResult(File.OpenRead(path));
+                return Task.FromResult(Fs.OpenRead(path));
             }
             catch (FileNotFoundException)
             {
@@ -1137,7 +1374,7 @@ namespace Anatawa12.VrcGet
         {
             try
             {
-                return await Task.Run(() => File.ReadAllText(path.ToString(), Encoding.UTF8));
+                return await Task.Run(() => Fs.ReadAllText(path.ToString(), Encoding.UTF8));
             }
             catch (FileNotFoundException)
             {
@@ -1152,7 +1389,7 @@ namespace Anatawa12.VrcGet
         public static async Task<T> load_json_or_else<T>(Path manifestPath, Func<JsonObj, T> parser, Func<T> @default)
         {
             var file = await TryReadFile(manifestPath);
-            if (file == null) return @default();
+            if (file == null || file.Length == 0) return @default();
             if (file.StartsWith("\uFEFF", StringComparison.Ordinal))
                 file = file.Substring(1);
 

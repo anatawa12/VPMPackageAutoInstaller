@@ -112,6 +112,8 @@ scenarios/<name>/
     "com.anatawa12.vpai-e2e.a@1.0.0",  //   listed in vpm-manifest dependencies and locked
     { "package": "com.anatawa12.vpai-e2e.b@1.0.0", "manifest": "locked" }  // or "none": folder only
   ],
+  "upmDependencies": { "com.example.local": "file:../Local/com.example.local" },  // optional, added to
+                                       // the dependencies of Packages/manifest.json
   "unavailableZips": ["com.anatawa12.vpai-e2e.a@1.1.0"],  // optional, listed in vpm.json but the zip is 404
   "requireLoadedModules": ["vpai_e2e_native.dll"],  // optional (Windows): must be loaded at the first dialog,
                                                     // otherwise the run fails with precondition-failed
@@ -123,7 +125,7 @@ scenarios/<name>/
 ```
 
 `{{BASE}}` (fixture repository server), `{{PROJECT}}` and `{{APPDATA}}` are substituted in `installer`,
-`setup` and json files under `vcc/`.
+`upmDependencies`, `setup` and json files under `vcc/`.
 
 When a dialog appears that has no answer, the run fails with `unexpected-dialog`. Failed runs still write
 `snapshot.txt` (never approved), so writing a new scenario is: run it with no answers, read the dialogs in

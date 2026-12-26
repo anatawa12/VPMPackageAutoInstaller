@@ -15,6 +15,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
         private TResult _result;
         private ExceptionDispatchInfo _exception;
         private SynchronizationContextImpl _contextImpl = new SynchronizationContextImpl();
+        private SynchronizationContext _previousContext;
 
         [UsedImplicitly] // async method builder
         public static SyncedTask<TResult> Create() => new SyncedTask<TResult>();
@@ -22,6 +23,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
         [UsedImplicitly] // async method builder
         public void Start<TStateMachine>(ref TStateMachine stateMachine) where TStateMachine : IAsyncStateMachine
         {
+            _previousContext = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(_contextImpl);
             stateMachine.MoveNext();
         }
@@ -90,7 +92,14 @@ namespace Anatawa12.VpmPackageAutoInstaller
 
         public TResult Execute()
         {
-            _contextImpl.Execute();
+            try
+            {
+                _contextImpl.Execute();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(_previousContext);
+            }
 
             _exception?.Throw();
             return _result;

@@ -13,6 +13,10 @@ namespace Anatawa12.VrcGet
         private byte _revision;
         private ReleaseType _type;
         private byte _increment;
+        // for china releases of Unity,
+        // we may see f1c1 so we have an additional one increment for china releases
+        // For example, https://unity.cn/releases/lts/2022 has 2022.3.22f1c1
+        private byte? _china_increment;
 
         public UnityVersion(ushort major, byte minor, byte revision, ReleaseType type, byte increment)
         {
@@ -21,6 +25,7 @@ namespace Anatawa12.VrcGet
             _revision = revision;
             _type = type;
             _increment = increment;
+            _china_increment = null;
         }
 
         public ushort major() => _major;
@@ -28,6 +33,7 @@ namespace Anatawa12.VrcGet
         public byte revision() => _revision;
         public ReleaseType type() => _type;
         public byte increment() => _increment;
+        public byte? china_increment() => _china_increment;
 
         [CanBeNull]
         public static UnityVersion parse(string input)
@@ -45,13 +51,32 @@ namespace Anatawa12.VrcGet
             if (!ReleaseTypeExt.TryParse(rest[revision_delimiter], out var type)) return null;
             rest = rest.Substring(revision_delimiter + 1);
 
-            if (!rest.split_once('-', out var increment_str, out var _)) increment_str = rest;
-            if (!byte.TryParse(increment_str, out var increment)) return null;
-            
-            return new UnityVersion(major, minor, revision_byte, type, increment);
+            // `-` suffixes come from the version define docs. `.` suffixes are not
+            // documented: they come from the real `Unity -version` output of the
+            // 2021.3.45f2 build, e.g. `2021.3.45f2.git.2021.3/respin/2021.3.45f2-0da89fac8e.8976527`.
+            var suffix = rest.IndexOfAny(new[] { '-', '.' });
+            var increment_part = suffix == -1 ? rest : rest.Substring(0, suffix);
+            byte increment;
+            byte? china_increment;
+            if (increment_part.Contains("c"))
+            {
+                if (!increment_part.split_once('c', out var increment_str, out var increment_china_str)) return null;
+                if (!byte.TryParse(increment_str, out increment)) return null;
+                if (!byte.TryParse(increment_china_str, out var china) || china == 0) return null;
+                china_increment = china;
+            }
+            else
+            {
+                if (!byte.TryParse(increment_part, out increment)) return null;
+                china_increment = null;
+            }
+
+            return new UnityVersion(major, minor, revision_byte, type, increment) { _china_increment = china_increment };
         }
 
-        public override string ToString() => $"{major()}.{minor()}.{revision()}{type().ToChar()}{increment()}";
+        public override string ToString() => china_increment() is byte china
+            ? $"{major()}.{minor()}.{revision()}{type().ToChar()}{increment()}c{china}"
+            : $"{major()}.{minor()}.{revision()}{type().ToChar()}{increment()}";
 
         /*
          * // 1 < 2 < 3 < 4 < 5 < years < 6
@@ -80,6 +105,7 @@ fn major_ord(this: u16, other: u16) -> Ordering {
 }
          */
 
+        // We ignore china increment for comparing version
         public int CompareTo(UnityVersion other)
         {
             var major = major_ord(this.major(), other.major());

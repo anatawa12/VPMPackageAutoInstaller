@@ -72,7 +72,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
                 return;
             }
 
-            await Task.Delay(1);
+            await Task.Yield();
 
             bool installSuccessfull = DoInstall();
 
@@ -151,7 +151,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
             }
 
             var config =
-                new VpaiConfig(new JsonParser(File.ReadAllText(configJson, Encoding.UTF8)).Parse(JsonType.Obj));
+                new VpaiConfig(new JsonParser(VrcGet.Fs.ReadAllText(configJson, Encoding.UTF8)).Parse(JsonType.Obj));
 
             var unityVersion = VrcGet.UnityVersion.parse(Application.unityVersion);
             if (unityVersion != null && config.minimumUnity != null)
@@ -178,7 +178,8 @@ namespace Anatawa12.VpmPackageAutoInstaller
             await env.load_package_infos(true);
 
             ShowProgress("Downloading new repositories...", Progress.DownloadingNewRepositories);
-            await Task.WhenAll(config.vpmRepositories.Select(repoUrl => env.AddPendingRepository(repoUrl.url, null, repoUrl.headers)));
+            await Task.WhenAll(config.vpmRepositories.GroupBy(x => x.url).Select(x => x.First())
+                .Select(repoUrl => env.AddPendingRepository(repoUrl.url, null, repoUrl.headers)));
 
             ShowProgress("Resolving dependencies...", Progress.ResolvingDependencies);
             var includePrerelease = config.includePrerelease;
@@ -223,6 +224,17 @@ namespace Anatawa12.VpmPackageAutoInstaller
                         e.Message + "\n\n" +
                         "Please see console for more details", "OK");
                 Debug.LogException(e);
+                return false;
+            }
+
+            // VPAI: VPAI cannot choose versions in detail, so conflicts are errors. Users can use VCC or ALCOM for them.
+            if (request.conflicts().Count != 0)
+            {
+                var message = "Installing package failed due to conflicts:\n" + string.Join("\n",
+                    request.conflicts().SelectMany(x => x.Value.Select(source => $"{x.Key} conflicts with {source}")));
+                if (!IsNoPrompt())
+                    EditorUtility.DisplayDialog("ERROR!", message, "OK");
+                Debug.LogError(message);
                 return false;
             }
 
@@ -294,7 +306,6 @@ namespace Anatawa12.VpmPackageAutoInstaller
             await unityProject.do_add_package_request(env, request);
 
             ShowProgress("Saving config changes...", Progress.SavingConfigChanges);
-            await unityProject.save();
             await env.save();
 
             ShowProgress("Refreshing Unity Package Manager...", Progress.RefreshingUnityPackageManger);
@@ -307,19 +318,25 @@ namespace Anatawa12.VpmPackageAutoInstaller
         private static string UnityIncompatibleMessage(VrcGet.Environment env,
             Dictionary<string, VrcGet.VersionRange> unityIncompatibles, bool includePrerelease)
         {
-            if (unityIncompatibles.ContainsKey("com.vrchat.avatars")
-                || unityIncompatibles.ContainsKey("com.vrchat.worlds")
-                || unityIncompatibles.ContainsKey("com.vrchat.base")
-                || unityIncompatibles.ContainsKey("com.vrchat.core.vpm-resolver"))
-            {
-                // VRCSDK has both upper and lower limit. it might hit upper limit
-                if (!Application.unityVersion.StartsWith("2019.", StringComparison.Ordinal))
+            // VRCSDK has both upper and lower limit. it might hit upper limit
+            var currentUnity = VrcGet.UnityVersion.parse(Application.unityVersion);
+            var sdkUnityVersions = new[]
                 {
-                    // it's not unity 2019 so the tool looks requires 2019.x SDK but not 2019.x
-                    return "You're installing tools that require VRCSDK for Unity 2019.x " +
-                           "but you're using other versions of VRCSDK!\n" +
-                           "Please use older VRCSDK or wait for tool updates!";
+                    "com.vrchat.avatars", "com.vrchat.worlds", "com.vrchat.base", "com.vrchat.core.vpm-resolver"
                 }
+                .Where(unityIncompatibles.ContainsKey)
+                .SelectMany(package => UnityVersionsForPackage(package, unityIncompatibles[package]))
+                .Select(x => (x.major, x.minor))
+                .Distinct()
+                .OrderBy(x => x)
+                .ToList();
+            if (currentUnity != null && sdkUnityVersions.Count != 0 && sdkUnityVersions.All(x =>
+                    x.major < currentUnity.major() || x.major == currentUnity.major() && x.minor < currentUnity.minor()))
+            {
+                var sdkUnity = string.Join(" or ", sdkUnityVersions.Select(x => $"{x.major}.{x.minor}"));
+                return $"You're installing tools that require VRCSDK for Unity {sdkUnity} " +
+                       $"but you're using Unity {currentUnity.major()}.{currentUnity.minor()}!\n" +
+                       $"Please use Unity {sdkUnity} or wait for tool updates!";
             }
 
             // otherwise, Upgrade Unity is required.
@@ -327,14 +344,19 @@ namespace Anatawa12.VpmPackageAutoInstaller
                 .Select(p => MinimumUnityVersionForPackage(p.Key, p.Value))
                 .Max();
 
+            if (minimumVersion == null)
+                return $"You're installing packages that are not compatible with Unity {Application.unityVersion}!";
+
             return MinimumUnityVersionMessage(minimumVersion.major, minimumVersion.minor);
 
             VrcGet.PartialUnityVersion MinimumUnityVersionForPackage(string package, VrcGet.VersionRange range) =>
+                UnityVersionsForPackage(package, range).Min();
+
+            IEnumerable<VrcGet.PartialUnityVersion> UnityVersionsForPackage(string package, VrcGet.VersionRange range) =>
                 env.find_packages(package)
                     .Where(x => range.match_pre(x.version(), includePrerelease))
                     .Where(x => x.unity() != null)
-                    .Select(x => x.unity())
-                    .Min();
+                    .Select(x => x.unity());
         }
 
         private static string MinimumUnityVersionMessage(ushort major, byte minor) =>
@@ -367,26 +389,26 @@ namespace Anatawa12.VpmPackageAutoInstaller
         private static void RemoveFileAsset(string guid)
         {
             var path = AssetDatabase.GUIDToAssetPath(guid);
-            if (File.Exists(path))
+            if (VrcGet.Fs.FileExists(path))
             {
                 SetDirty(path);
                 try
                 {
-                    File.Delete(path);
-                    File.Delete(path + ".meta");
+                    VrcGet.Fs.DeleteFile(path);
+                    VrcGet.Fs.DeleteFile(path + ".meta");
                 }
                 catch (IOException e)
                 {
                     Debug.LogError($"error removing installer: {e}");
                 }
             }
-            else if (Directory.Exists(path))
+            else if (VrcGet.Fs.DirectoryExists(path))
             {
                 SetDirty(path);
                 try
                 {
-                    Directory.Delete(path);
-                    File.Delete(path + ".meta");
+                    VrcGet.Fs.DeleteDirectory(path);
+                    VrcGet.Fs.DeleteFile(path + ".meta");
                 }
                 catch (IOException e)
                 {
@@ -446,7 +468,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
             else if (obj is JsonObj json)
             {
                 url = json.Get("url", JsonType.String);
-                headers = json.Get("vpmDependencies", JsonType.Obj, true)
+                headers = json.Get("headers", JsonType.Obj, true)
                               ?.ToDictionary(x => x.Item1, x => (string)x.Item2)
                           ?? new Dictionary<string, string>();
             }
