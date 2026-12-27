@@ -41,6 +41,7 @@ const DEFAULT_CONFIG = {
   timeoutSec: 1200,
   setupTimeoutSec: 600, // per setup command
   stableSeconds: 10,
+  importIdleSeconds: 3,
   startTimeoutSeconds: 600,
   batchArgs: ["-batchmode", "-nographics"],
   extraArgs: [],
@@ -519,6 +520,8 @@ async function prepareRunServed(config, { scenario, unity }, served, dll, source
     VPAI_E2E_APPDATA: appdataDir,
     VPAI_E2E_STABLE_SECONDS: String(scenario.stableSeconds ?? config.stableSeconds),
     VPAI_E2E_START_TIMEOUT_SECONDS: String(config.startTimeoutSeconds),
+    VPAI_E2E_INSTALLER: installerPath,
+    VPAI_E2E_IMPORT_IDLE_SECONDS: String(config.importIdleSeconds),
     ...(interactive ? { VPAI_E2E_INTERACTIVE: "1" } : {}),
     ...(scenario.requireLoadedModules.length ? { VPAI_E2E_REQUIRE_MODULES: scenario.requireLoadedModules.join(";") } : {}),
   });
@@ -671,7 +674,7 @@ async function runJob(config, opts, job, server, dll, source, fingerprint) {
     const exe = unityExecutable(config, job.unity);
     run = await prepareRun(config, job, server, dll, source, false);
     console.log(`[${label}] running...`);
-    const args = [...config.batchArgs, "-projectPath", run.projectDir, "-importPackage", run.installerPath, "-logFile", run.logPath, ...config.extraArgs];
+    const args = [...config.batchArgs, "-projectPath", run.projectDir, "-logFile", run.logPath, ...config.extraArgs];
     const r = await runUnity(exe, args, { env: run.env, timeoutSec: opts.timeout ?? config.timeoutSec, label });
     run.finishServing();
     const resultPath = path.join(run.hookDir, "result.json");
@@ -748,7 +751,7 @@ async function cmdOpen(config, opts) {
   try {
     const run = await prepareRun(config, job, server, dll, source, true);
     console.log(`opening ${run.projectDir} with Unity ${job.unity}. close Unity when you are done.`);
-    const args = ["-projectPath", run.projectDir, "-importPackage", run.installerPath, "-logFile", run.logPath, ...config.extraArgs];
+    const args = ["-projectPath", run.projectDir, "-logFile", run.logPath, ...config.extraArgs];
     const r = await runUnity(unityExecutable(config, job.unity), args, { env: run.env, label: job.scenario.name });
     run.finishServing();
 

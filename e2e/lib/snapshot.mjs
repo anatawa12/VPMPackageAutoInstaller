@@ -194,7 +194,14 @@ function logSection(logPath, patterns, normalize) {
   if (!fs.existsSync(logPath)) return "(no log)";
   const regexes = patterns.map((p) => new RegExp(p));
   const matched = new Set();
+  // Frames of Unity's log stack beyond the first MoveNext depend on which awaited task finished first.
+  let logStack = "none";
   for (const raw of fs.readFileSync(logPath, "utf8").split(/\r?\n/)) {
+    if (raw.startsWith("UnityEngine.StackTraceUtility:ExtractStackTrace ")) logStack = "logger";
+    else if (raw === "" || raw.startsWith("(Filename: ")) logStack = "none";
+    else if (logStack === "logger" && /^UnityEngine\.Debug:Log\w* /.test(raw)) logStack = "caller";
+    else if (logStack === "caller" && /:MoveNext \(\)/.test(raw)) logStack = "drop";
+    else if (logStack === "drop") continue;
     if (!regexes.some((r) => r.test(raw))) continue;
     const line = normalize(raw)
       .replace(/\[0x[0-9a-f]+\]/g, "[0x?]")

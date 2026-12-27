@@ -111,11 +111,4 @@ Assets/com.anatawa12.vpm-package-auto-installer.meta: removed
   at Anatawa12.VrcGet.PackageJson..ctor (Anatawa12.SimpleJson.JsonObj json) [0x?] in <?>:?
   at Anatawa12.VrcGet.VersionRange..ctor (System.String range) [0x?] in <?>:?
   at Anatawa12.VrcGet.VersionRange.Parse (System.String range) [0x?] in <?>:?
-Anatawa12.VpmPackageAutoInstaller.SyncedTask`1<bool>:Execute ()
-Anatawa12.VpmPackageAutoInstaller.SynchronizationContextImpl:Execute ()
-Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller/<DoAutoInstall>d__3:MoveNext ()
-Anatawa12.VpmPackageAutoInstaller.VpmPackageAutoInstaller:DoInstall ()
 Anatawa12.VrcGet.Environment/<load_user_package_infos>d__12:MoveNext ()
-Anatawa12.VrcGet.ModStatics/<TryReadFile>d__5:MoveNext ()
-Anatawa12.VrcGet.ModStatics/<load_json_or_else>d__6`1<Anatawa12.VrcGet.PackageJson>:MoveNext ()
-System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1<Anatawa12.VrcGet.PackageJson>:SetException (System.Exception)
