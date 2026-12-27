@@ -596,6 +596,7 @@ function snapshotOf(config, job, run) {
     [run.appdataDir, "<APPDATA>"],
     [run.runDir, "<RUN>"],
     [run.repoBase, "<BASE>"],
+    [encodeURIComponent(run.repoBase), "<BASE>"], // in the query of links
     [os.homedir(), "<HOME>"],
   ]);
   return makeSnapshot({

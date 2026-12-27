@@ -225,9 +225,16 @@ function pathsSection(projectDir, checkPaths) {
     .join("\n");
 }
 
+function openedUrlsSection(hookDir, normalize) {
+  const file = path.join(hookDir, "opened-urls.txt");
+  if (!fs.existsSync(file)) return undefined;
+  return normalize(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").trimEnd());
+}
+
 export function makeSnapshot({ scenario, unity, projectDir, hookDir, appdataDir, logPath, logPatterns, checkPaths, fixtureRoot, normalize }) {
   const sections = [
     [`dialogs`, dialogsSection(hookDir, normalize)],
+    ...(openedUrlsSection(hookDir, normalize) !== undefined ? [[`opened URLs`, openedUrlsSection(hookDir, normalize)]] : []),
     [`Packages/vpm-manifest.json`, jsonFileSection(path.join(projectDir, "Packages", "vpm-manifest.json"), normalize)],
     [`Packages/manifest.json`, jsonFileSection(path.join(projectDir, "Packages", "manifest.json"), normalize)],
     [`packages in Packages/`, packagesSection(projectDir)],
