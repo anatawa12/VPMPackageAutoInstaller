@@ -1,0 +1,18 @@
+{
+  "description": "the link to add a repository on a dependency conflict has the headers of the repository",
+  "unity": ["2019.4.31f1", "2022.3.22f1", "6000.0.67f1"],
+  "installer": {
+    "vpmRepositories": [
+      {
+        "url": "{{BASE}}/main/vpm.json",
+        "headers": { "Authorization": "Bearer a+b/c==", "X-VPAI-E2E": "with space & symbols: 100%" }
+      }
+    ],
+    "vpmDependencies": { "com.anatawa12.vpai-e2e.conflict-dep": "^2.0.0" }
+  },
+  "installed": [
+    "com.anatawa12.vpai-e2e.conflict-user@1.0.0",
+    { "package": "com.anatawa12.vpai-e2e.conflict-dep@1.0.0", "manifest": "locked" }
+  ],
+  "dialogs": ["ok"]
+}
