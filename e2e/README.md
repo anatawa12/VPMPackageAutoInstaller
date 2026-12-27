@@ -55,8 +55,9 @@ Each run:
 1. builds the VPAI dll (`--no-build` to skip) and a `.unitypackage` with the scenario's `config.json`
 2. clones the base project into `e2e/.work/runs/<scenario>@<version>/project` (copy-on-write where the filesystem supports it)
 3. applies the scenario overlay, `installed` packages and setup commands
-4. starts Unity with `-batchmode -importPackage installer.unitypackage`
-5. the hook answers dialogs from `scenario.json`, waits until the installer removed itself and the editor is idle, then exits Unity
+4. starts Unity with `-batchmode`
+5. the hook imports `installer.unitypackage` once the editor has been idle for `importIdleSeconds`, answers dialogs
+   from `scenario.json`, waits until the installer removed itself and the editor is idle, then exits Unity
 6. writes `snapshot.txt` and compares it with `scenarios/<name>/snapshots/<version>.txt`
 
 `approve` takes `.work/runs/<scenario>@<version>/snapshot.txt` as it is, so what you reviewed is exactly

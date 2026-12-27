@@ -38,15 +38,19 @@ namespace Anatawa12.VpaiE2E
         private static readonly bool Interactive = Environment.GetEnvironmentVariable("VPAI_E2E_INTERACTIVE") == "1";
         private static readonly double StableSeconds = ReadDouble("VPAI_E2E_STABLE_SECONDS", 10);
         private static readonly double StartTimeoutSeconds = ReadDouble("VPAI_E2E_START_TIMEOUT_SECONDS", 600);
+        private static readonly string Installer = Environment.GetEnvironmentVariable("VPAI_E2E_INSTALLER");
+        private static readonly double ImportIdleSeconds = ReadDouble("VPAI_E2E_IMPORT_IDLE_SECONDS", 3);
 
         private static readonly Encoding Utf8 = new UTF8Encoding(false);
 
         private static string DialogsPath { get { return Path.Combine(Dir, "dialogs.jsonl"); } }
         private static string AnswersPath { get { return Path.Combine(Dir, "answers.json"); } }
+        private static string ImportedPath { get { return Path.Combine(Dir, "imported"); } }
         private static string StartedPath { get { return Path.Combine(Dir, "started"); } }
         private static string ResultPath { get { return Path.Combine(Dir, "result.json"); } }
 
         [ThreadStatic] private static int _depth;
+        private static double _idleSince = -1;
         private static double _stableSince = -1;
         private static bool _finished;
 
@@ -71,7 +75,32 @@ namespace Anatawa12.VpaiE2E
             };
             if (AppDomain.CurrentDomain.GetAssemblies().Any(IsVpaiAssembly)) MarkStarted();
 
+            if (!string.IsNullOrEmpty(Installer) && !File.Exists(ImportedPath)) EditorApplication.update += ImportWhenIdle;
             if (!Interactive) EditorApplication.update += Watch;
+        }
+
+        // The installer is imported like a user does: into an editor that has finished loading the project.
+        private static void ImportWhenIdle()
+        {
+            var now = EditorApplication.timeSinceStartup;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                _idleSince = -1;
+                return;
+            }
+
+            if (_idleSince < 0)
+            {
+                _idleSince = now;
+                return;
+            }
+
+            if (now - _idleSince < ImportIdleSeconds) return;
+
+            EditorApplication.update -= ImportWhenIdle;
+            File.WriteAllText(ImportedPath, "", Utf8);
+            Debug.Log("[VPAI E2E] importing " + Installer);
+            AssetDatabase.ImportPackage(Installer, false);
         }
 
         private static bool IsVpaiAssembly(Assembly assembly)
