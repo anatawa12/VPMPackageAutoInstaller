@@ -26,5 +26,6 @@ namespace UnityEngine
 
     public class Application {
         public static extern string unityVersion { get; }
+        public static void OpenURL(string url) => throw null;
     }
 }

@@ -4,10 +4,17 @@
 ## dialogs
 --- dialog 1: answered ok ---
 title: ERROR!
-buttons: [OK]
+buttons: [Open VCC/ALCOM] [Close]
 message:
 | Installing package failed due to conflicts:
 | com.anatawa12.vpai-e2e.conflict-dep conflicts with com.anatawa12.vpai-e2e.conflict-user
+| 
+| This installer cannot resolve conflicts. Please install the packages with VCC or ALCOM.
+| Click "Open VCC/ALCOM" to add the following repositories to VCC or ALCOM:
+| <BASE>/main/vpm.json
+
+## opened URLs
+vcc://vpm/addRepo?url=<BASE>%2Fmain%2Fvpm.json
 
 ## Packages/vpm-manifest.json
 {

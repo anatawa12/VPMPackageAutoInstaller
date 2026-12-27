@@ -218,11 +218,10 @@ namespace Anatawa12.VpmPackageAutoInstaller
             }
             catch (VrcGet.VrcGetException e)
             {
-                if (!IsNoPrompt())
-                    EditorUtility.DisplayDialog("ERROR!",
-                        "Installing package failed due to conflicts:\n" +
-                        e.Message + "\n\n" +
-                        "Please see console for more details", "OK");
+                ShowConflictError(env, config,
+                    "Installing package failed due to conflicts:\n" +
+                    e.Message + "\n\n" +
+                    "Please see console for more details");
                 Debug.LogException(e);
                 return false;
             }
@@ -232,8 +231,7 @@ namespace Anatawa12.VpmPackageAutoInstaller
             {
                 var message = "Installing package failed due to conflicts:\n" + string.Join("\n",
                     request.conflicts().SelectMany(x => x.Value.Select(source => $"{x.Key} conflicts with {source}")));
-                if (!IsNoPrompt())
-                    EditorUtility.DisplayDialog("ERROR!", message, "OK");
+                ShowConflictError(env, config, message);
                 Debug.LogError(message);
                 return false;
             }
@@ -313,6 +311,43 @@ namespace Anatawa12.VpmPackageAutoInstaller
 
             ShowProgress("Almost done!", Progress.Finish);
             return true;
+        }
+
+        // VPAI cannot resolve conflicts, but users can with VCC or ALCOM once they have the repositories.
+        // The repositories are added through vcc: links since VCC doesn't find ones written to settings.json.
+        private static void ShowConflictError(VrcGet.Environment env, VpaiConfig config, string message)
+        {
+            if (IsNoPrompt()) return;
+
+            var repositories = config.vpmRepositories.GroupBy(x => x.url).Select(x => x.First())
+                .Where(repository => env.PendingRepositories.Any(x => x.url == repository.url))
+                .ToList();
+
+            if (repositories.Count == 0)
+            {
+                EditorUtility.DisplayDialog("ERROR!", message, "OK");
+                return;
+            }
+
+            var addMessage = new StringBuilder(message);
+            addMessage.Append("\n\nThis installer cannot resolve conflicts. Please install the packages with VCC or ALCOM.\n" +
+                              "Click \"Open VCC/ALCOM\" to add the following repositories to VCC or ALCOM:");
+            foreach (var repository in repositories)
+                addMessage.Append('\n').Append(repository.url);
+
+            if (!EditorUtility.DisplayDialog("ERROR!", addMessage.ToString(), "Open VCC/ALCOM", "Close"))
+                return;
+
+            foreach (var repository in repositories)
+                Application.OpenURL(AddRepositoryUrl(repository));
+        }
+
+        private static string AddRepositoryUrl(VpaiRepository repository)
+        {
+            var url = new StringBuilder("vcc://vpm/addRepo?url=").Append(Uri.EscapeDataString(repository.url));
+            foreach (var header in repository.headers)
+                url.Append("&headers[]=").Append(Uri.EscapeDataString(header.Key + ":" + header.Value));
+            return url.ToString();
         }
 
         private static string UnityIncompatibleMessage(VrcGet.Environment env,
