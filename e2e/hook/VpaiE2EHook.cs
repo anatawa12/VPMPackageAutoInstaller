@@ -45,6 +45,7 @@ namespace Anatawa12.VpaiE2E
 
         private static string DialogsPath { get { return Path.Combine(Dir, "dialogs.jsonl"); } }
         private static string AnswersPath { get { return Path.Combine(Dir, "answers.json"); } }
+        private static string OpenedUrlsPath { get { return Path.Combine(Dir, "opened-urls.txt"); } }
         private static string ImportedPath { get { return Path.Combine(Dir, "imported"); } }
         private static string StartedPath { get { return Path.Combine(Dir, "started"); } }
         private static string ResultPath { get { return Path.Combine(Dir, "result.json"); } }
@@ -139,6 +140,18 @@ namespace Anatawa12.VpaiE2E
                 harmony.Patch(target, prefix: prefix, postfix: postfix, finalizer: finalizer, transpiler: target.GetMethodBody() == null ? externBody : null);
             Debug.Log("[VPAI E2E] patched " + targets.Count + " DisplayDialog overloads");
 
+            // Links are recorded instead of opened: a vcc: link would start the VCC or ALCOM installed on this machine.
+            if (!Interactive)
+            {
+                var openUrl = typeof(Application).GetMethod("OpenURL", new[] { typeof(string) });
+                if (openUrl == null) throw new Exception("Application.OpenURL not found");
+                harmony.Patch(openUrl,
+                    prefix: new HarmonyMethod(typeof(Hook).GetMethod(nameof(OpenUrlPrefix), BindingFlags.NonPublic | BindingFlags.Static)),
+                    transpiler: openUrl.GetMethodBody() == null
+                        ? new HarmonyMethod(typeof(Hook).GetMethod(nameof(EmptyBody), BindingFlags.NonPublic | BindingFlags.Static))
+                        : null);
+            }
+
             // Redirect LocalApplicationData (where VCC settings.json lives) for calls from VPAI only.
             // An environment variable is not enough on Windows, where GetFolderPath ignores %LOCALAPPDATA%.
             if (!string.IsNullOrEmpty(AppData))
@@ -151,6 +164,17 @@ namespace Anatawa12.VpaiE2E
                     harmony.Patch(target, prefix: folderPrefix);
                 Debug.Log("[VPAI E2E] LocalApplicationData for VPAI is redirected to " + AppData);
             }
+        }
+
+        private static bool OpenUrlPrefix(string url)
+        {
+            File.AppendAllText(OpenedUrlsPath, url + "\n", Utf8);
+            return false;
+        }
+
+        private static IEnumerable<CodeInstruction> EmptyBody(IEnumerable<CodeInstruction> instructions)
+        {
+            yield return new CodeInstruction(OpCodes.Ret);
         }
 
         private static IEnumerable<CodeInstruction> CallNativeDisplayDialog(IEnumerable<CodeInstruction> instructions, MethodBase original)

@@ -161,6 +161,8 @@ The `native-dll-*` scenarios check with `requireLoadedModules` that it really is
 `hook/` is copied into test projects. It does nothing unless `VPAI_E2E_DIR` is set.
 
 - patches `EditorUtility.DisplayDialog` (3/4-argument overloads) to answer and record dialogs
+- in batch mode, patches `Application.OpenURL` to record links instead of opening them (the snapshot gets an
+  `opened URLs` section when there are any)
 - redirects `Environment.GetFolderPath(LocalApplicationData)` to the run's own folder, only for calls from the
   VPAI assembly, so runs never touch your real VCC settings (an environment variable is not enough on Windows)
 - in batch mode, writes `result.json` and calls `EditorApplication.Exit` when done

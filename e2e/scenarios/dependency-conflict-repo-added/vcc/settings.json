@@ -1,0 +1,10 @@
+{
+  "userRepos": [
+    {
+      "id": "com.anatawa12.vpai-e2e.main",
+      "localPath": "{{APPDATA}}/VRChatCreatorCompanion/Repos/main.json",
+      "name": "VPAI E2E fixtures",
+      "url": "{{BASE}}/main/vpm.json"
+    }
+  ]
+}
